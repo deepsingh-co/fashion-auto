@@ -1,0 +1,10 @@
+/assets
+/catalog.json
+/config.json
+/instagram.py
+/logs
+/main.py
+/README.md
+/refresh_ig_token.py
+/test_post_ig.py
+/verify_ig_link.py
