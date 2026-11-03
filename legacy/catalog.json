@@ -1,0 +1,46 @@
+{
+  "boys": [
+    {
+      "name": "Graphic Oversized Tee",
+      "description": "black oversized t-shirt with a bold white graphic print on the front, loose fit streetwear style",
+      "vibe": "urban streetwear, evening city street backdrop, neon lights bokeh"
+    },
+    {
+      "name": "Classic Denim Jacket",
+      "description": "light blue washed denim jacket over a plain white tee, sleeves slightly rolled up",
+      "vibe": "golden hour rooftop, warm sunlight, casual cool"
+    },
+    {
+      "name": "Ethnic Kurta Set",
+      "description": "crisp cream cotton kurta with churidar, minimal mandarin collar, festive ethnic look",
+      "vibe": "elegant heritage courtyard, marigold decor, festive mood"
+    },
+    {
+      "name": "Summer Cotton Shirt",
+      "description": "pastel mint short-sleeve cotton shirt with relaxed fit, tucked loosely into beige chinos",
+      "vibe": "bright cafe terrace, plants around, fresh summer mood"
+    }
+  ],
+  "girls": [
+    {
+      "name": "Chiffon Floral Dress",
+      "description": "flowy blush-pink chiffon midi dress with dainty white floral print, puff sleeves",
+      "vibe": "sunset garden with fairy lights, dreamy soft tones"
+    },
+    {
+      "name": "Designer Saree Drape",
+      "description": "royal blue silk saree with zari border, modern pinned pallu drape, statement earrings",
+      "vibe": "luxury marble hall, warm ambient lighting, grand festive mood"
+    },
+    {
+      "name": "Casual Crop Co-ord",
+      "description": "beige ribbed crop top with matching high-waist co-ord trousers, minimalist chic",
+      "vibe": "clean studio with soft shadows, editorial magazine style"
+    },
+    {
+      "name": "Street Cargo Outfit",
+      "description": "oversized graphic hoodie with olive cargo pants, chunky sneakers, street style",
+      "vibe": "graffiti wall backdrop, cool evening tones, confident walk"
+    }
+  ]
+}

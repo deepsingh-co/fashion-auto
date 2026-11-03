@@ -1,10 +1,24 @@
-/assets
-/catalog.json
-/config.json
-/instagram.py
-/logs
-/main.py
-/README.md
-/refresh_ig_token.py
-/test_post_ig.py
-/verify_ig_link.py
+# SECRETS - never commit
+config.json
+*.token
+*.token.*
+tokens/
+secrets/
+
+# Local data
+videos/
+assets/
+logs/
+state.json
+_posts/
+_browser_profile/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+Thumbs.db
+.DS_Store
