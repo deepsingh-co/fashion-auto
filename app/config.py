@@ -1,6 +1,7 @@
 """App configuration - loads/saves config.json (local only, NEVER committed)."""
 import json
 from pathlib import Path
+from datetime import datetime
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.json"
@@ -8,8 +9,7 @@ STATE_PATH = ROOT / "state.json"
 VIDEOS_DIR = ROOT / "videos"
 ASSETS_DIR = ROOT / "assets"
 LOGS_DIR = ROOT / "logs"
-
-_VIDEOS_DIR_DEFAULT = VIDEOS_DIR
+CLIPS_DIR = ROOT / "clips"
 
 
 def load() -> dict:
@@ -27,7 +27,7 @@ def load_state() -> dict:
         with open(STATE_PATH, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
-        return {"posted": [], "jobs": []}
+        return {"jobs": [], "clips": [], "posts": []}
 
 
 def save_state(state: dict) -> None:
@@ -36,10 +36,8 @@ def save_state(state: dict) -> None:
 
 
 def log(msg: str) -> None:
-    """Append to logs/dashboard.log (never raises)."""
     try:
         LOGS_DIR.mkdir(exist_ok=True)
-        from datetime import datetime
         line = f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n"
         with open(LOGS_DIR / "dashboard.log", "a", encoding="utf-8") as f:
             f.write(line)

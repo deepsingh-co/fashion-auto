@@ -1,119 +1,172 @@
-"""Fashion-Auto Studio - FastAPI dashboard backend."""
+"""Fashion-Auto Studio - Long Video → Shorts → IG + YouTube (localhost dashboard)."""
 import threading
 import time
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi import Query
 
-from . import captions, config as C, connections, publisher, vids_worker
+from . import clipper, config as C, connections, publisher
 
 app = FastAPI(title="Fashion-Auto Studio")
 
-@app.on_event("startup")
-def startup():
-    from .scheduler import start_scheduler
-    start_scheduler()
-    C.log("[app] dashboard startup - scheduler active")
+# mount static
+app.mount("/static", StaticFiles(directory=str(C.ROOT / "static")), name="static")
+app.mount("/clips", StaticFiles(directory=str(C.CLIPS_DIR)), name="clips")
 
-# ---------- long-running job tracking ----------
-_job = {"running": False, "started": None, "result": None, "kind": None, "gender": None}
+# ---------- in-memory job state ----------
+_job = {"running": False, "started": None, "result": None, "kind": None}
 _job_lock = threading.Lock()
 
 
-@app.get("/")
-def home():
-    return FileResponse(Path(C.ROOT / "static" / "index.html"))
+# ---------- pages ----------
+@app.get("/", response_class=HTMLResponse)
+def landing():
+    """Landing page with Start button."""
+    return FileResponse(C.ROOT / "static" / "landing.html")
 
 
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard():
+    """Main dashboard: paste link, extract clips, post."""
+    return FileResponse(C.ROOT / "static" / "dashboard.html")
+
+
+# ---------- api ----------
 @app.get("/api/status")
 def status():
-    cfg = C.load()
+    conn = connections.check()
     state = C.load_state()
-    try:
-        conn = connections.check()
-    except Exception as e:
-        conn = {"valid": False, "error": str(e)}
     return {
-        "ig_connected": bool(conn.get("valid")),
-        "ig_info": conn,
-        "ig_username": cfg.get("ig_username"),
-        "schedule_times": cfg.get("schedule_times", ["11:00", "19:00"]),
-        "job": {k: _job[k] for k in ("running", "started", "kind", "gender")},
-        "last_jobs": state.get("jobs", [])[:5],
+        "instagram": conn["instagram"],
+        "youtube": conn["youtube"],
+        "clips_count": len(state.get("clips", [])),
+        "posts_count": len(state.get("posts", [])),
+        "job": {k: _job[k] for k in ("running", "started", "kind")},
     }
 
 
-@app.get("/api/videos")
-def list_videos():
-    C.VIDEOS_DIR.mkdir(exist_ok=True)
-    vids = []
-    for f in sorted(C.VIDEOS_DIR.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
-        size_kb = f.stat().st_size // 1024
-        vids.append({"name": f.name, "size_kb": size_kb, "mtime": f.stat().st_mtime})
-    return {"videos": vids}
+@app.post("/api/extract")
+def extract(video_url: str = Query(...), min_sec: int = 30, max_sec: int = 60):
+    """Download long video and cut into short clips."""
+    try:
+        result = clipper.extract_clips(video_url, min_sec=min_sec, max_sec=max_sec)
+        # persist clips in state
+        state = C.load_state()
+        state.setdefault("clips", []).append({
+            "job_id": result["job_id"],
+            "source_url": video_url,
+            "duration": result["duration"],
+            "clips": result["clips"],
+            "created_at": time.strftime("%Y-%m-%d %H:%M"),
+        })
+        C.save_state(state)
+        return {"ok": True, **result}
+    except Exception as e:
+        C.log(f"[api] extract FAIL: {e}")
+        raise HTTPException(500, str(e))
 
 
-@app.post("/api/generate")
-def generate_now(gender: str = "girls", post: bool = True):
-    """Start Vids generation (+ optional IG post) in background."""
-    with _job_lock:
-        if _job["running"]:
-            raise HTTPException(409, "Ek job already chal raha hai")
-        _job.update({"running": True, "started": time.strftime("%H:%M:%S"),
-                     "result": None, "kind": "pipeline", "gender": gender})
-
-    def work():
-        try:
-            res = _do_pipeline(gender, post)
-            with _job_lock:
-                _job["result"] = res
-        except Exception as e:
-            with _job_lock:
-                _job["result"] = {"error": str(e)}
-        finally:
-            with _job_lock:
-                _job["running"] = False
-
-    threading.Thread(target=work, daemon=True).start()
-    return {"started": True, "gender": gender, "post": post}
+@app.get("/api/clips")
+def list_clips():
+    state = C.load_state()
+    return {"clips": state.get("clips", [])}
 
 
-def _do_pipeline(gender: str, post: bool) -> dict:
-    from .scheduler import run_pipeline
-    return run_pipeline(gender, post=post)
+@app.get("/api/clip-file/{clip_id}")
+def clip_file(clip_id: str):
+    p = clipper.get_clip_file(clip_id)
+    if not p or not p.exists():
+        raise HTTPException(404, "clip not found")
+    return FileResponse(p, media_type="video/mp4")
 
 
-@app.get("/api/generate/status")
-def generate_status():
-    with _job_lock:
-        return _job
+@app.get("/api/clip-thumb/{clip_id}")
+def clip_thumb(clip_id: str):
+    for p in C.CLIPS_DIR.glob(f"{clip_id}.*"):
+        if p.suffix.lower() in (".jpg", ".png", ".webp"):
+            return FileResponse(p, media_type="image/jpeg")
+    raise HTTPException(404, "thumb not found")
 
 
 @app.post("/api/post")
-def post_now(name: str, caption: str = ""):
-    """Post an already-downloaded video from videos/ folder."""
-    path = C.VIDEOS_DIR / name
-    if not path.exists():
-        raise HTTPException(404, "Video nahi mili")
+def post_clip_endpoint(clip_id: str = Query(...),
+                       post_ig: bool = Query(True),
+                       post_yt: bool = Query(False),
+                       caption: str = Query("")):
+    """Post one clip to IG and/or YouTube."""
+    state = C.load_state()
+    # find clip path
+    clip_path = clipper.get_clip_file(clip_id)
+    if not clip_path:
+        raise HTTPException(404, "clip file not found")
     if not caption:
-        caption = captions.generate()
+        caption = f"New fashion drop ✨\n\n#reels #fashion #style #Shorts"
+
     cfg = C.load()
-    try:
-        media_id = publisher.post_reel(path, caption, cfg)
-    except Exception as e:
-        C.log(f"[api] manual post FAIL: {e}")
-        raise HTTPException(500, str(e))
-    return {"posted": True, "media_id": media_id, "caption": caption}
+    result = publisher.post_clip(str(clip_path), caption, cfg, state,
+                                 post_ig=post_ig, post_yt=post_yt)
+
+    # record post
+    state.setdefault("posts", []).append({
+        "clip_id": clip_id,
+        "caption": caption,
+        "result": result,
+        "created_at": time.strftime("%Y-%m-%d %H:%M"),
+    })
+    C.save_state(state)
+    return {"ok": True, "result": result}
 
 
-@app.post("/api/connections/test")
-def test_connection():
+@app.get("/api/auth/yt")
+def yt_auth():
+    cfg = C.load()
+    if not cfg.get("youtube_client_id"):
+        raise HTTPException(400, "youtube_client_id not configured in config.json")
+    url = publisher.yt_oauth_url(cfg["youtube_client_id"])
+    return {"auth_url": url}
+
+
+@app.post("/api/auth/yt/callback")
+def yt_callback(code: str = Query(...)):
+    cfg = C.load()
+    tokens = publisher.yt_exchange_code(
+        cfg["youtube_client_id"], cfg.get("youtube_client_secret", ""), code
+    )
+    state = C.load_state()
+    # fetch channel title
+    channel_title = "YouTube Channel"
     try:
-        return connections.check()
-    except Exception as e:
-        raise HTTPException(500, str(e))
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+        creds = Credentials(token=tokens["access_token"],
+                            refresh_token=tokens.get("refresh_token"),
+                            token_uri="https://oauth2.googleapis.com/token",
+                            client_id=cfg["youtube_client_id"],
+                            client_secret=cfg.get("youtube_client_secret", ""))
+        yt = build("youtube", "v3", credentials=creds)
+        ch = yt.channels().list(part="snippet", mine=True).execute()
+        if ch.get("items"):
+            channel_title = ch["items"][0]["snippet"]["title"]
+    except Exception:
+        pass
+    state["youtube"] = {
+        "access_token": tokens["access_token"],
+        "refresh_token": tokens.get("refresh_token"),
+        "expires_in": tokens.get("expires_in"),
+        "channel_title": channel_title,
+        "connected_at": time.strftime("%Y-%m-%d %H:%M"),
+    }
+    C.save_state(state)
+    return {"ok": True, "channel": channel_title}
+
+
+@app.get("/api/posts")
+def list_posts():
+    state = C.load_state()
+    return {"posts": state.get("posts", [])}
 
 
 @app.get("/api/logs")
@@ -121,19 +174,5 @@ def logs():
     p = C.LOGS_DIR / "dashboard.log"
     if not p.exists():
         return {"log": ""}
-    tail = p.read_text(encoding="utf-8", errors="replace").splitlines()[-80:]
+    tail = p.read_text(encoding="utf-8", errors="replace").splitlines()[-60:]
     return {"log": "\n".join(tail)}
-
-
-@app.get("/api/schedule")
-def get_schedule():
-    cfg = C.load()
-    return {"schedule_times": cfg.get("schedule_times", ["11:00", "19:00"])}
-
-
-@app.post("/api/schedule")
-def set_schedule(times: list[str] = ["11:00", "19:00"]):
-    cfg = C.load()
-    cfg["schedule_times"] = times
-    C.save(cfg)
-    return {"ok": True, "schedule_times": times}

@@ -31,12 +31,37 @@ async def generate_clip(prompt: str, out_path: Path, headless: bool = False,
     out_path.parent.mkdir(exist_ok=True)
 
     async with async_playwright() as p:
-        ctx = await p.chromium.launch_persistent_context(
-            PROFILE_DIR,
+        # STEALTH LAUNCH: aapke system ka asli Edge/Chrome browser + automation flags
+        # hataye hain. Persistent profile -> Google login SIRF EK BAAR karna hoga,
+        # session hamesha yaad rahega (br br login kabhi nahi maangega).
+        launch_kwargs = dict(
+            user_data_dir=PROFILE_DIR,
             headless=headless,
-            viewport={"width": 1440, "height": 920},
-            args=["--auth-server-allowlist="],  # smooth downloads
+            ignore_default_args=["--enable-automation", "--use-mock-keychain"],
+            args=[
+                "--disable-blink-features=AutomationControlled",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--auth-server-allowlist=",
+                "--start-maximized",
+            ],
         )
+        ctx = None
+        for channel in ("msedge", "chrome"):
+            try:
+                ctx = await p.chromium.launch_persistent_context(channel=channel,
+                                                                 viewport=None,
+                                                                 **launch_kwargs)
+                C.log(f"[vids] browser chalu ({channel} - aapke system ka asli browser)")
+                break
+            except Exception as e:
+                C.log(f"[vids] {channel} launch fail: {type(e).__name__}, agli koshish...")
+        if ctx is None:
+            ctx = await p.chromium.launch_persistent_context(viewport={"width": 1440, "height": 920},
+                                                             **{k: v for k, v in launch_kwargs.items()
+                                                                if k != "args"},
+                                                             args=launch_kwargs["args"])
+            C.log("[vids] fallback chromium chalu")
         try:
             page = ctx.pages[0] if ctx.pages else await ctx.new_page()
             C.log("[vids] opening vidhome...")
@@ -45,14 +70,15 @@ async def generate_clip(prompt: str, out_path: Path, headless: bool = False,
             if "accounts.google.com" in page.url:
                 if headless:
                     raise RuntimeError("GOOGLE_LOGIN_REQUIRED")
-                C.log("[vids] Google login page dikhi - browser window me LOGIN karo...")
+                C.log("[vids] ⚠ Google login chahiye - khuli window me LOGIN karo (sirf EK baar, phir hamesha yaad rahega)")
                 # Stay on page; user logs in manually in the visible window
-                for _ in range(300):
+                for _ in range(600):
                     await asyncio.sleep(2)
                     if "accounts.google.com" not in page.url:
                         break
                 else:
-                    raise RuntimeError("GOOGLE_LOGIN_TIMEOUT")
+                    raise RuntimeError("GOOGLE_LOGIN_TIMEOUT (20 min me login nahi hua)")
+                C.log("[vids] ✅ login detect hua - session ab hamesha ke liye saved hai")
                 await page.goto(VIDS_URL, wait_until="domcontentloaded")
 
             # --- Step 1: new blank doc ---

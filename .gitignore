@@ -11,7 +11,7 @@ assets/
 logs/
 state.json
 _posts/
-_browser_profile/
+.browser_profile/
 
 # Python
 __pycache__/
