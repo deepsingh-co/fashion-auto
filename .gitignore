@@ -12,6 +12,7 @@ logs/
 state.json
 _posts/
 .browser_profile/
+clips/
 
 # Python
 __pycache__/
