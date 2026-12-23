@@ -967,9 +967,19 @@ select.input {
   box-shadow: 0 22px 34px -18px rgba(24, 24, 27, 0.75);
 }
 
-.google-btn.is-disabled {
-  opacity: 0.5;
-  pointer-events: none;
+.google-btn.is-locked {
+  opacity: 0.62;
+}
+
+.google-btn.is-locked:hover {
+  background: var(--ink);
+  transform: none;
+  box-shadow: 0 18px 30px -18px rgba(24, 24, 27, 0.7);
+}
+
+#auth-error {
+  margin-top: 14px;
+  max-width: 620px;
 }
 
 .google-g {
@@ -1019,6 +1029,12 @@ select.input {
   border: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
   max-width: 620px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.setup-card.is-highlight {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14), var(--shadow-sm);
 }
 
 .setup-card h3 {

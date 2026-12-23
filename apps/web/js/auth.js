@@ -35,13 +35,32 @@
     const configured = !!(config && config.google_login_configured);
     const authBox = document.getElementById("landing-auth");
     authBox.innerHTML =
-      '<a class="google-btn' + (configured ? "" : " is-disabled") + '" id="google-signin" href="/api/auth/google/start" rel="nofollow">' +
+      '<a class="google-btn' + (configured ? "" : " is-locked") + '" id="google-signin" href="/api/auth/google/start" rel="nofollow" aria-describedby="google-hint"' +
+      (configured ? "" : ' title="Google OAuth is not configured yet — click for setup steps"') + ">" +
       '<span class="google-g" aria-hidden="true">G</span><span>Continue with Google</span>' +
       '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
       "</a>" +
-      '<span class="hint">' + (configured ? "Secure OAuth 2.0 with PKCE. No passwords, no demo bypass." : "Google OAuth is not configured yet — see the setup steps below.") + "</span>";
+      '<span class="hint" id="google-hint">' + (configured ? "Secure OAuth 2.0 with PKCE. No passwords, no demo bypass." : "Google OAuth is not configured yet — click the button or follow the setup steps below.") + "</span>";
 
     const setupBox = document.getElementById("landing-setup");
+    const signin = document.getElementById("google-signin");
+    if (signin) {
+      signin.addEventListener("click", function (event) {
+        if (configured) { return; }
+        event.preventDefault();
+        showAuthError("Google sign-in isn't configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env, then restart RePlace — the four setup steps are below.");
+        const errBox = document.getElementById("auth-error");
+        if (errBox && errBox.scrollIntoView) {
+          errBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        if (setupBox) {
+          setupBox.classList.remove("hidden");
+          setupBox.classList.add("is-highlight");
+          window.setTimeout(function () { setupBox.classList.remove("is-highlight"); }, 3600);
+        }
+      });
+    }
+
     if (configured) {
       setupBox.classList.add("hidden");
       setupBox.innerHTML = "";
@@ -57,13 +76,13 @@
       '<h3>Connect Google sign-in to unlock the studio</h3>' +
       '<p>RePlace is local-first and never ships shared credentials. Sign-in uses your own Google OAuth client, kept in <code>.env</code> on this PC.</p>' +
       "<ol class=\"setup-list\">" +
-      "<li>In <strong>Google Cloud Console → APIs &amp; Services → OAuth consent screen</strong>, configure the consent screen (User type: External, publishing status: Testing) and add your own Google account as a test user. Scopes: <code>openid</code>, <code>email</code>, <code>profile</code>, plus YouTube upload/read-only if you want to publish.</li>" +
+      "<li>In <a href=\"https://console.cloud.google.com/apis/credentials\" target=\"_blank\" rel=\"noopener noreferrer\">Google Cloud Console</a> → <strong>APIs &amp; Services → OAuth consent screen</strong>, configure the consent screen (User type: External, publishing status: Testing) and add your own Google account as a test user. Scopes: <code>openid</code>, <code>email</code>, <code>profile</code>, plus YouTube upload/read-only if you want to publish.</li>" +
       "<li>Under <strong>Credentials → Create credentials → OAuth client ID</strong>, choose <strong>Web application</strong> and add these Authorised redirect URIs:" +
       '<div class="copy-row"><code>' + ui.esc(loginUri) + "</code>" + copyButtonHtml(loginUri) + "</div>" +
       '<div class="copy-row"><code>' + ui.esc(ytUri) + "</code>" + copyButtonHtml(ytUri) + "</div>" +
       "</li>" +
-      "<li>Copy <code>.env.example</code> to <code>.env</code> in the project folder and fill <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code>. (Meta / Instagram values are optional.)</li>" +
-      "<li>Restart <code>scripts/start.bat</code> (or <code>start.sh</code>) and reload this page — the button unlocks.</li>" +
+      "<li>Open the <code>.env</code> file in the project folder (created on first run from <code>.env.example</code>) and fill in <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> from the OAuth client. (Meta / Instagram values are optional.)</li>" +
+      "<li>Save <code>.env</code>, restart <code>scripts/start.bat</code> (or <code>start.sh</code>) and reload this page — the button unlocks and signs you in with Google.</li>" +
       "</ol>";
     const handlers = ui.qsa("[data-copy-inline]", setupBox);
     handlers.forEach(function (btn) {
