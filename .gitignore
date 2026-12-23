@@ -1,25 +1,19 @@
-# SECRETS - never commit
-config.json
-*.token
-*.token.*
-tokens/
-secrets/
-
-# Local data
+# Local runtime data (NEVER commit)
+data/
 videos/
-assets/
-logs/
-state.json
-_posts/
-.browser_profile/
-clips/
-
-# Python
-__pycache__/
-*.pyc
+.env
 .venv/
 venv/
 
-# OS
-Thumbs.db
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# OS / editors
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
