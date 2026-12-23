@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FAF7F2">
+  <meta name="description" content="RePlace — a local-first, editorial AI video studio. Turn any topic into a storyboard, a rendered reel, SEO copy and a thumbnail with your own Gemini key.">
+  <title>RePlace — Editorial AI Video Studio</title>
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ── Landing (signed out) ───────────────────────────────────────────── -->
+  <div id="view-landing" class="landing hidden">
+    <header class="landing-nav">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span class="brand-text">
+          <span class="brand-name">RePlace</span>
+          <span class="brand-sub">Local AI Video Studio</span>
+        </span>
+      </div>
+      <span class="pill pill-gold">Local-first · No cloud hosting</span>
+    </header>
+
+    <main class="landing-main">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Issue No. 01 · The Creator's Desk</p>
+          <h1 class="hero-title">Type a topic.<br><em>Get a publish-ready reel.</em></h1>
+          <p class="hero-lead">RePlace turns one line of inspiration into a storyboard, a rendered 1080×1920 video, SEO copy, a 4:5 thumbnail and a tracker row — using your own Gemini key, with every file kept on this PC.</p>
+          <div id="landing-auth" class="landing-auth"></div>
+          <p id="auth-error" class="alert alert-error hidden" role="alert"></p>
+          <div id="landing-setup" class="setup-card hidden"></div>
+          <ul class="hero-points">
+            <li>Four editorial video styles, loaded live from <code>skills/</code></li>
+            <li>Gemini writes every script — each account brings its own encrypted key</li>
+            <li>Revise by feedback, approve, package, then publish to YouTube or copy-paste to Instagram</li>
+          </ul>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-stamp">Est.<br>Local<br>Studio</div>
+          <figure class="art-card">
+            <img src="/api/skill-previews/crimson-editorial-reel.png" alt="">
+            <figcaption><span>Crimson Editorial</span><b>01</b></figcaption>
+          </figure>
+          <figure class="art-card">
+            <img src="/api/skill-previews/crime-doc-dossier-editor.png" alt="">
+            <figcaption><span>Crime Doc Dossier</span><b>02</b></figcaption>
+          </figure>
+          <figure class="art-card">
+            <img src="/api/skill-previews/unable-tech-dev-reel.png" alt="">
+            <figcaption><span>Unable Tech Dev</span><b>03</b></figcaption>
+          </figure>
+          <figure class="art-card">
+            <img src="/api/skill-previews/overthinking-whatif-reel.png" alt="">
+            <figcaption><span>Overthinking What-if</span><b>04</b></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="landing-steps" aria-label="How RePlace works">
+        <div class="step">
+          <span class="step-no">01</span>
+          <h3>Write the brief</h3>
+          <p>Pick a video style, give it a topic and an optional public HTTPS reference page. Gemini writes the scene-by-scene storyboard in English or Hinglish.</p>
+        </div>
+        <div class="step">
+          <span class="step-no">02</span>
+          <h3>Review &amp; refine</h3>
+          <p>RePlace renders a real 1080×1920 MP4 on your machine with Pillow and FFmpeg. Not quite right? Send feedback and get Draft v2, v3 — as many as you need.</p>
+        </div>
+        <div class="step">
+          <span class="step-no">03</span>
+          <h3>Approve &amp; publish</h3>
+          <p>Final approval packages SEO copy, a 4:5 thumbnail and a tracker row. Queue uploads to your own YouTube channel or copy-paste to Instagram.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-foot">
+      <span>RePlace · runs on 127.0.0.1 only</span>
+      <span>Zero demo data · your keys stay encrypted on this PC</span>
+    </footer>
+  </div>
+
+  <!-- ── App shell (signed in) ──────────────────────────────────────────── -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span class="brand-text">
+          <span class="brand-name">RePlace</span>
+          <span class="brand-sub">Local Studio</span>
+        </span>
+      </div>
+      <nav class="nav" id="side-nav" aria-label="Primary"></nav>
+      <div class="sidebar-foot">
+        <div class="user-chip" id="user-chip"></div>
+        <button class="btn btn-ghost btn-sm btn-block" id="logout-btn" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-brand brand">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span class="brand-name">RePlace</span>
+        </div>
+        <div class="topbar-title">
+          <span class="eyebrow" id="topbar-eyebrow">STUDIO</span>
+          <strong class="topbar-h" id="topbar-title">Choose a video type</strong>
+        </div>
+        <div class="topbar-actions">
+          <button class="gemini-chip" id="gemini-chip" type="button"></button>
+          <button class="icon-btn" id="bell-btn" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+            <span class="bell-badge hidden" id="bell-count">0</span>
+          </button>
+          <span class="avatar" id="topbar-avatar" aria-hidden="true"></span>
+        </div>
+      </header>
+
+      <div id="notif-panel" class="notif-panel hidden" role="dialog" aria-label="Notifications">
+        <div class="notif-head">
+          <span class="eyebrow muted">Notifications</span>
+          <button class="link-btn" id="notif-read-all" type="button">Mark all read</button>
+        </div>
+        <div id="notif-list" class="notif-list"></div>
+      </div>
+
+      <main id="main" class="content" tabindex="-1">
+        <section id="view-studio" class="view hidden" aria-label="Studio"></section>
+        <section id="view-projects" class="view hidden" aria-label="Projects"></section>
+        <section id="view-project" class="view hidden" aria-label="Project"></section>
+        <section id="view-connections" class="view hidden" aria-label="Connections"></section>
+        <section id="view-schedule" class="view hidden" aria-label="Schedule"></section>
+        <section id="view-tracker" class="view hidden" aria-label="Tracker"></section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Primary mobile"></nav>
+  </div>
+
+  <!-- ── 2-Tap Gemini Key Helper ────────────────────────────────────────── -->
+  <div id="modal-gemini" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gk-title">
+    <div class="modal">
+      <button class="modal-close hidden" id="gk-close" type="button" aria-label="Close">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="eyebrow">2-Tap Gemini Key Helper</p>
+      <h2 class="modal-title" id="gk-title">Connect your Gemini key in two taps.</h2>
+      <p class="modal-lead">RePlace never ships with a shared key. Every storyboard, revision and SEO pack is generated with the key you connect here.</p>
+
+      <ol class="gk-steps">
+        <li class="gk-step is-active" id="gk-step-1">
+          <span class="gk-num" id="gk-num-1">1</span>
+          <div class="gk-body">
+            <h3>Open Google AI Studio</h3>
+            <p>Opens the API keys page in a new tab. Click <strong>Create API key</strong>, then copy the key to your clipboard.</p>
+            <a class="btn btn-dark" id="gk-open" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+              <span class="btn-label">Open aistudio.google.com/apikey</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            </a>
+          </div>
+        </li>
+        <li class="gk-step" id="gk-step-2">
+          <span class="gk-num" id="gk-num-2">2</span>
+          <div class="gk-body">
+            <h3>Switch back — we catch it for you</h3>
+            <p>When you return to this tab, RePlace checks your clipboard for the copied key automatically. Nothing is sent until you press <strong>Verify &amp; connect</strong>.</p>
+            <div class="gk-detect" id="gk-detect">
+              <span class="dot" aria-hidden="true"></span>
+              <span id="gk-detect-text">Waiting for you to copy a key from Google AI Studio…</span>
+            </div>
+            <form id="gk-form" autocomplete="off" novalidate>
+              <label class="label" for="gk-key">Gemini API key</label>
+              <div class="gk-input-row">
+                <input class="input" id="gk-key" name="api_key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza… (auto-filled, or paste it here)" maxlength="300">
+                <button class="btn btn-ghost" id="gk-paste" type="button">Paste</button>
+              </div>
+              <p class="gk-error hidden" id="gk-error" role="alert"></p>
+              <p class="gk-success hidden" id="gk-success" role="status"></p>
+              <button class="btn btn-primary btn-block" id="gk-verify" type="submit">
+                <span class="btn-label">Verify &amp; connect key</span>
+              </button>
+            </form>
+          </div>
+        </li>
+      </ol>
+
+      <p class="gk-note">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Verified live with Gemini, encrypted with AES-256-GCM on this PC, and never shown to the browser again. Get a key at aistudio.google.com/apikey — Google's free tier works.</span>
+      </p>
+
+      <div class="gk-foot">
+        <button class="link-btn" id="gk-signout" type="button">Sign out</button>
+        <button class="btn btn-primary hidden" id="gk-done" type="button">Enter the studio</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
