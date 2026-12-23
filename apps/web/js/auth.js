@@ -217,9 +217,11 @@
 
   function extractKey(text) {
     if (!text) { return ""; }
-    const trimmed = String(text).trim().replace(/^["']|["']$/g, "").trim();
-    if (/^AIza[0-9A-Za-z_\-]{15,120}$/.test(trimmed)) { return trimmed; }
-    return "";
+    const trimmed = String(text).trim().replace(/^["']+|["']+$/g, "").trim();
+    // Standard keys start with AIza…; newer AI Studio authorization keys start with AQ.
+    if (/^(?:AIza[0-9A-Za-z_\-]{15,120}|AQ\.[0-9A-Za-z_\-]{16,200})$/.test(trimmed)) { return trimmed; }
+    const match = trimmed.match(/(?:AIza[0-9A-Za-z_\-]{15,120}|AQ\.[0-9A-Za-z_\-]{16,200})/);
+    return match ? match[0] : "";
   }
 
   function keyTail(key) {
@@ -327,7 +329,7 @@
     const verify = document.getElementById("gk-verify");
     const key = input.value.trim();
     if (!key) {
-      gkError("Paste your Gemini API key first — it starts with AIza…");
+      gkError("Paste your Gemini API key first — it starts with AIza… or AQ…");
       input.focus();
       return;
     }
@@ -358,7 +360,7 @@
         return;
       }
       gkError(err.message || "Could not verify that key. Please try again.");
-      setDetect("manual", "Key was not accepted — check it and try once more.");
+      setDetect("manual", "Could not connect that key — read the message above, fix it, and try again.");
       input.focus();
     }
   }

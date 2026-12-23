@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import colorsys
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -54,6 +55,8 @@ from server import (  # noqa: E402
     connections,
     crypto,
     db,
+    gemini,
+    projects,
     security,
     store,
     tracker,
@@ -466,6 +469,121 @@ def test_rate_limiter() -> str:
     return "limit enforced per IP + bucket, Retry-After set, middleware wired for /api/*"
 
 
+def test_gemini_error_messages() -> str:
+    free_tier = {
+        "error": {
+            "code": 403,
+            "message": "The Gemini API free tier is not available for this project. To use the Gemini API, "
+                       "please set up billing to upgrade to the paid tier at https://aistudio.google.com/billing.",
+            "status": "PERMISSION_DENIED",
+        }
+    }
+    msg = gemini._friendly_http_error(403, json.dumps(free_tier))
+    assert "free tier" in msg.lower() and "billing" in msg.lower(), msg
+    assert "rejected this api key" not in msg.lower(), "a restricted project must not be blamed on the key"
+    unverified = {
+        "error": {
+            "code": 403,
+            "message": "Project 123 must be verified before it can use the Gemini API Free tier. "
+                       "Verify the project at https://aistudio.google.com/verify?project=123, or set up billing.",
+            "status": "PERMISSION_DENIED",
+        }
+    }
+    assert "verification" in gemini._friendly_http_error(403, json.dumps(unverified)).lower()
+    leaked = {"error": {"code": 403, "status": "PERMISSION_DENIED", "message": "Your API key was reported as leaked. Please use another API key."}}
+    assert "leaked" in gemini._friendly_http_error(403, json.dumps(leaked)).lower()
+    disabled = {"error": {"code": 403, "status": "PERMISSION_DENIED", "message": "Generative Language API has not been used in project 123 before or it is disabled."}}
+    assert "disabled" in gemini._friendly_http_error(403, json.dumps(disabled)).lower()
+    invalid = {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "API key not valid. Please pass a valid API key."}}
+    assert "rejected this api key" in gemini._friendly_http_error(400, json.dumps(invalid)).lower()
+    quota = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "You exceeded your current quota. limit: 0"}}
+    assert "quota" in gemini._friendly_http_error(429, json.dumps(quota)).lower()
+    prepay = {"error": {"code": 402, "status": "FAILED_PRECONDITION", "message": "Prepay credit balance is empty"}}
+    assert "credit" in gemini._friendly_http_error(402, json.dumps(prepay)).lower()
+    return "free tier / verification / leaked / disabled API / invalid key / quota / prepay each get an accurate message"
+
+
+def test_verify_api_key_probe() -> str:
+    calls: list[dict] = []
+    next_response: list = []
+
+    class FakeResponse:
+        def __init__(self, status_code: int, text: str):
+            self.status_code = status_code
+            self.text = text
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def get(self, url, headers=None, **kwargs):
+            calls.append({"method": "GET", "url": url})
+            return FakeResponse(200, "{}")
+
+        def post(self, url, headers=None, json=None, **kwargs):
+            calls.append({"method": "POST", "url": url, "headers": headers or {}, "json": json or {}})
+            return FakeResponse(next_response[0], next_response[1])
+
+    real_client = gemini.httpx.Client
+    gemini.httpx.Client = FakeClient  # type: ignore[assignment]
+    try:
+        next_response[:] = [
+            403,
+            json.dumps({
+                "error": {
+                    "code": 403,
+                    "status": "PERMISSION_DENIED",
+                    "message": "The Gemini API free tier is not available for this project. Please set up billing.",
+                }
+            }),
+        ]
+        msg = expect_raises(gemini.GeminiError, lambda: gemini.verify_api_key("AQ." + "x" * 50), contains="free tier")
+        assert "billing" in msg.lower(), msg
+        assert calls and calls[-1]["method"] == "POST", "verification must probe generateContent, not models.list"
+        assert calls[-1]["url"].endswith(f"/models/{config.gemini_model()}:generateContent"), calls[-1]["url"]
+        assert calls[-1]["headers"].get("x-goog-api-key") == "AQ." + "x" * 50
+        assert calls[-1]["json"].get("contents"), "probe must send a minimal generateContent payload"
+
+        next_response[:] = [200, '{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}']
+        gemini.verify_api_key("AQ." + "x" * 50)
+        assert all(call["method"] == "POST" for call in calls), "models.list must not be used for verification"
+    finally:
+        gemini.httpx.Client = real_client  # type: ignore[assignment]
+    return "key verification runs a real generateContent probe and maps a restricted project to billing guidance"
+
+
+def test_interrupted_runs_recovery() -> str:
+    user_id = _make_user("recover")
+    now = db.utcnow_iso()
+
+    def add(status: str, title: str) -> int:
+        return db.execute(
+            "INSERT INTO projects (user_id, skill_id, title, language, alert_method, status, version, feedback_log, created_at, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (user_id, "crimson-editorial-reel", title, "English", "in_app", status, 0, "[]", now, now),
+        )
+
+    stuck = [add(status, f"Stuck {status}") for status in sorted(projects.ACTIVE_STATUSES)]
+    ready = add("draft_ready", "Untouched draft")
+    failed = add("failed", "Already failed")
+    assert projects.recover_interrupted_runs() == len(stuck), "every active status must be recovered"
+    for pid in stuck:
+        row = db.query_one("SELECT status, error FROM projects WHERE id=?", (pid,))
+        assert row["status"] == "failed" and "stopped before this run finished" in (row["error"] or "").lower(), row
+    assert db.query_one("SELECT status FROM projects WHERE id=?", (ready,))["status"] == "draft_ready"
+    assert db.query_one("SELECT status FROM projects WHERE id=?", (failed,))["status"] == "failed"
+    assert projects.recover_interrupted_runs() == 0, "second startup pass must be a no-op"
+    src = (SERVER_DIR / "server" / "api.py").read_text(encoding="utf-8")
+    assert "projects.recover_interrupted_runs()" in src, "startup lifespan must call interrupted-run recovery"
+    return f"{len(stuck)} active statuses recover to failed so Retry unlocks; draft_ready untouched"
+
+
 # ── Live HTTP surface (FastAPI TestClient) ───────────────────────────────────
 
 def run_http_checks() -> None:
@@ -817,6 +935,11 @@ def main() -> int:
 
     section("Live HTTP surface (FastAPI TestClient)")
     run_http_checks()
+
+    section("Pipeline resilience & Gemini errors")
+    run("Gemini HTTP errors map to accurate, actionable messages", test_gemini_error_messages)
+    run("Gemini key verification runs a real generateContent probe", test_verify_api_key_probe)
+    run("Interrupted pipeline runs are recovered at startup", test_interrupted_runs_recovery)
 
     failed = [item for item in _results if not item[1]]
     passed = len(_results) - len(failed)

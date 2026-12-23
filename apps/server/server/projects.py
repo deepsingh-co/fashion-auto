@@ -72,6 +72,30 @@ def _fail(project_id: int, exc: Exception) -> None:
         log.exception("Could not mark project %s as failed", project_id)
 
 
+INTERRUPTED_RUN_MESSAGE = (
+    "RePlace stopped before this run finished (the server was closed or restarted mid-run). "
+    "Press Retry draft generation to start again."
+)
+
+
+def recover_interrupted_runs() -> int:
+    """Fail projects whose worker died with a previous server process.
+
+    Pipeline steps run in in-process daemon threads. If RePlace is stopped or
+    crashes mid-run, no thread is left to finish or fail the project, so it
+    would sit in an active status forever and Retry/Delete would stay locked.
+    Called once at startup, before any new worker starts.
+    """
+    placeholders = ",".join("?" for _ in ACTIVE_STATUSES)
+    now = db.utcnow_iso()
+    with db.db() as conn:
+        cur = conn.execute(
+            f"UPDATE projects SET status='failed', error=?, updated_at=? WHERE status IN ({placeholders})",
+            [INTERRUPTED_RUN_MESSAGE, now, *sorted(ACTIVE_STATUSES)],
+        )
+        return int(cur.rowcount or 0)
+
+
 def _require_gemini_key(user_id: int) -> str:
     payload = store.get_payload(user_id, "gemini") or {}
     key = str(payload.get("api_key") or "")

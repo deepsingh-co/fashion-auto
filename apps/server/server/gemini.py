@@ -58,34 +58,116 @@ def _headers(api_key: str) -> dict[str, str]:
     return {"x-goog-api-key": api_key, "Content-Type": "application/json"}
 
 
+def _error_payload(body: str) -> tuple[str, str]:
+    """Extract (status, message) from a Google API JSON error body."""
+    try:
+        data = json.loads(body or "{}")
+    except ValueError:
+        return "", ""
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return "", ""
+    return str(error.get("status") or ""), str(error.get("message") or "")
+
+
 def _friendly_http_error(status: int, body: str) -> str:
-    text = (body or "").lower()
-    if status in (400, 401, 403):
-        if "api key" in text or "api_key" in text or "permission" in text or status == 401:
-            return "Gemini rejected this API key. Create a fresh key in Google AI Studio and try again."
-        return "Gemini could not process the request. Check your API key and try again."
+    """Turn a Gemini HTTP failure into an accurate, actionable message.
+
+    Google uses 403 PERMISSION_DENIED for several very different problems
+    (free tier unavailable, unverified project, disabled API, leaked key), so
+    the error body has to be inspected instead of blaming the key every time.
+    """
+    error_status, message = _error_payload(body)
+    text = f"{error_status} {message} {body or ''}".lower()
+
+    if "reported as leaked" in text or ("leaked" in text and "key" in text):
+        return (
+            "Google blocked this Gemini API key because it was reported as leaked. "
+            "Create a fresh key in Google AI Studio and connect it again."
+        )
+    if "must be verified" in text or "free_tier_verification" in text or "verification required" in text:
+        return (
+            "This Google Cloud project still needs Gemini free-tier verification. "
+            "Open aistudio.google.com/projects, verify the project with your phone (or set up billing), then retry."
+        )
+    if "free tier" in text and any(
+        phrase in text for phrase in ("not available", "unavailable", "not eligible", "not supported")
+    ):
+        return (
+            "Google's Gemini API free tier is not available for this account or Google Cloud project. "
+            "Set up billing at aistudio.google.com/billing to use the paid tier, or connect a key from a different "
+            "project or Google account that has free-tier access."
+        )
+    if "billing" in text and any(
+        word in text
+        for word in ("payment", "delinquent", "past due", "past-due", "closed", "inactive", "not active", "verification issue")
+    ):
+        return (
+            "Your Google Cloud billing account has a payment or verification issue. "
+            "Resolve it at aistudio.google.com/billing, then retry."
+        )
+    if "service_disabled" in text or "has not been used in project" in text or "it is disabled" in text:
+        return (
+            "The Generative Language API is disabled for this Google Cloud project. "
+            "Enable it in Google Cloud Console (APIs & Services > Library > Generative Language API), "
+            "or create a fresh key in Google AI Studio, then retry."
+        )
+    if status == 402 or "prepay" in text or "credit balance" in text or "no credits" in text:
+        return "Your Gemini API prepaid credit balance is empty. Add credits at aistudio.google.com/billing, then retry."
+    if status == 401 or "api_key_invalid" in text or "api key not valid" in text or "invalid api key" in text:
+        return (
+            "Gemini rejected this API key. If you just created the key, wait about a minute and try again; "
+            "otherwise create a fresh key in Google AI Studio and connect it again."
+        )
+    if status == 403:
+        return (
+            "Google Gemini refused this request (permission denied). Check that the key's project can use the "
+            "Generative Language API and that the key is not restricted to other APIs, or connect a fresh key "
+            "from aistudio.google.com/apikey."
+        )
+    if status == 400:
+        return (
+            "Gemini could not process the request. Try again, and if it keeps happening switch GEMINI_MODEL in .env "
+            "to a model with structured JSON output (for example gemini-2.5-flash)."
+        )
     if status == 404:
         return (
             f"The Gemini model '{config.gemini_model()}' is not available for this key. "
             "Set GEMINI_MODEL in .env to an available model and restart."
         )
     if status == 429:
-        return "Gemini rate limit or quota reached. Wait a moment or check your AI Studio quota/billing."
+        if "limit: 0" in text or "limit=0" in text or "limit 0" in text:
+            return (
+                f"The Gemini model '{config.gemini_model()}' has zero quota on this key's current tier. "
+                "Try GEMINI_MODEL=gemini-2.5-flash in .env or enable billing in Google AI Studio, then retry."
+            )
+        return "Gemini rate limit or quota reached. Wait a moment and retry, or check your AI Studio quota/billing."
     if status >= 500:
         return "Gemini is temporarily unavailable. Please try again shortly."
     return f"Gemini request failed (HTTP {status})."
 
 
 def verify_api_key(api_key: str) -> None:
-    """Live verification against the Gemini API. Raises GeminiError if invalid."""
+    """Live verification against the Gemini API. Raises GeminiError if invalid.
+
+    Runs a tiny real generateContent call — not just models.list. Google's
+    models.list endpoint answers 200 even for projects that are blocked from
+    inference (free tier unavailable, billing/verification problems), so only an
+    inference probe proves the key can actually generate.
+    """
     key = (api_key or "").strip()
     if not key:
         raise GeminiError("Paste your Gemini API key first.")
     if len(key) < 20 or len(key) > 200 or any(ch.isspace() for ch in key):
         raise GeminiError("That does not look like a valid Gemini API key.")
+    url = f"{config.gemini_api_base()}/models/{config.gemini_model()}:generateContent"
+    payload = {
+        "contents": [{"role": "user", "parts": [{"text": "Reply with the single word OK."}]}],
+        "generationConfig": {"temperature": 0, "maxOutputTokens": 16},
+    }
     try:
-        with httpx.Client(timeout=15.0) as client:
-            resp = client.get(f"{config.gemini_api_base()}/models", headers={"x-goog-api-key": key})
+        with httpx.Client(timeout=30.0) as client:
+            resp = client.post(url, headers=_headers(key), json=payload)
     except httpx.HTTPError as exc:
         raise GeminiError("Could not reach the Gemini API. Check your internet connection.") from exc
     if resp.status_code != 200:

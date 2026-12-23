@@ -259,6 +259,12 @@ def create_app() -> FastAPI:
     async def lifespan(app: FastAPI):
         db.init_db()
         crypto.ensure_master_key()
+        try:
+            recovered = projects.recover_interrupted_runs()
+            if recovered:
+                log.info("Marked %s interrupted pipeline run(s) as failed so they can be retried.", recovered)
+        except Exception:
+            log.exception("Could not recover interrupted pipeline runs")
         sched = scheduler.Scheduler(interval=10.0)
         app.state.scheduler = sched
         if os.environ.get("REPLACE_DISABLE_SCHEDULER") != "1":

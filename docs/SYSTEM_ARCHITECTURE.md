@@ -339,8 +339,15 @@ FastAPI's `/docs`, `/redoc` and `/openapi.json` are disabled (`None`).
   copy text is read from an in-memory registry keyed by `data-copy` attributes, never from inline JS.
 - **Gemini helper.** Modal states: step 1 (open AI Studio), step 2 (auto-detect on `focus` /
   `visibilitychange` after a short delay + manual paste), verifying, success. Key pattern
-  `^AIza[0-9A-Za-z_\-]{15,120}$`; user can sign out or remove the key. Modal is blocking while
-  `gemini.configured` is false.
+  `^(?:AIza[0-9A-Za-z_\-]{15,120}|AQ\.[0-9A-Za-z_\-]{16,200})$` (standard + newer AI Studio
+  authorization keys); user can sign out or remove the key. Server-side verification sends a
+  minimal `generateContent` probe, so keys whose project cannot run inference are rejected with
+  the exact Google reason (billing, verification, disabled API, leaked key). Modal is blocking
+  while `gemini.configured` is false.
+- **Interrupted runs.** Pipeline workers are in-process daemon threads. At startup the lifespan
+  calls `projects.recover_interrupted_runs()`: any project still in `queued`, `generating`,
+  `rendering`, `revising` or `packaging` is marked `failed` with an explanatory message, which
+  unlocks Retry and Delete instead of leaving the project stuck forever.
 - **Design system.** `theme.css` defines cream/crimson/gold/ink CSS variables, typography from local
   fonts, responsive sidebar → bottom-nav layout, cards, pills, tactile alerts, modal, landing hero and
   art cards using bundled skill previews. No purple-range hues are defined anywhere.
