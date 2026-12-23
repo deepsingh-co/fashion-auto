@@ -96,12 +96,13 @@ def recover_interrupted_runs() -> int:
         return int(cur.rowcount or 0)
 
 
-def _require_gemini_key(user_id: int) -> str:
+def _gemini_credentials(user_id: int) -> tuple[str, str | None]:
     payload = store.get_payload(user_id, "gemini") or {}
     key = str(payload.get("api_key") or "")
     if not key:
         raise PipelineError("Your Gemini API key is not connected. Add it with the key helper, then try again.")
-    return key
+    model = str(payload.get("model") or "").strip() or None
+    return key, model
 
 
 def _package_dir(project: dict) -> Path:
@@ -138,10 +139,10 @@ def _run_draft(project_id: int) -> None:
         if not project:
             return
         _update_project(project_id, status="generating", error=None)
-        api_key = _require_gemini_key(project["user_id"])
+        api_key, model = _gemini_credentials(project["user_id"])
         skill = skills.get_skill(project["skill_id"])
         ref_ctx = _reference_context(project)
-        script = gemini.generate_script(api_key, skill, project, ref_ctx)
+        script = gemini.generate_script(api_key, skill, project, ref_ctx, model=model)
 
         _update_project(project_id, status="rendering")
         version = int(project.get("version") or 0) + 1
@@ -184,7 +185,7 @@ def _run_revision(project_id: int, feedback: str) -> None:
         if not project:
             return
         _update_project(project_id, status="revising", error=None)
-        api_key = _require_gemini_key(project["user_id"])
+        api_key, model = _gemini_credentials(project["user_id"])
         skill = skills.get_skill(project["skill_id"])
         try:
             previous = json.loads(project.get("script_json") or "{}")
@@ -193,7 +194,7 @@ def _run_revision(project_id: int, feedback: str) -> None:
         if not previous.get("scenes"):
             raise PipelineError("No draft storyboard exists to revise. Generate a draft first.")
 
-        script = gemini.revise_script(api_key, skill, project, previous, feedback)
+        script = gemini.revise_script(api_key, skill, project, previous, feedback, model=model)
         _update_project(project_id, status="rendering")
 
         version = int(project.get("version") or 0) + 1
@@ -282,7 +283,7 @@ def _run_packaging(project_id: int) -> None:
         if not project:
             return
         _update_project(project_id, status="packaging", error=None)
-        api_key = _require_gemini_key(project["user_id"])
+        api_key, model = _gemini_credentials(project["user_id"])
         skill = skills.get_skill(project["skill_id"])
         try:
             script = json.loads(project.get("script_json") or "{}")
@@ -297,7 +298,7 @@ def _run_packaging(project_id: int) -> None:
         if not video_path.is_file():
             raise PipelineError("The approved draft video file is missing. Generate the draft again.")
 
-        seo = gemini.generate_seo(api_key, skill, project, script)
+        seo = gemini.generate_seo(api_key, skill, project, script, model=model)
         thumb_path = pkg_dir / "thumbnail.png"
         thumb = renderer.render_thumbnail(skill["id"], project, seo)
         thumb.save(thumb_path, "PNG")

@@ -342,8 +342,14 @@ FastAPI's `/docs`, `/redoc` and `/openapi.json` are disabled (`None`).
   `^(?:AIza[0-9A-Za-z_\-]{15,120}|AQ\.[0-9A-Za-z_\-]{16,200})$` (standard + newer AI Studio
   authorization keys); user can sign out or remove the key. Server-side verification sends a
   minimal `generateContent` probe, so keys whose project cannot run inference are rejected with
-  the exact Google reason (billing, verification, disabled API, leaked key). Modal is blocking
-  while `gemini.configured` is false.
+  the exact Google reason (billing, verification, disabled API, leaked key). When the preferred
+  model returns 404 (retired, e.g. `gemini-2.5-flash` for newer projects) or a zero-quota 429,
+  `gemini.resolve_model` lists the key's models, filters out non-text models (TTS, image,
+  transcribe, Lyria, Omni, robotics, Gemma, agents, embeddings), probes current text replacements
+  (led by `gemini-3.5-flash-lite`) and returns the first that answers 200. The working model id
+  is saved in the encrypted secret payload next to the key and reused by script, revision and
+  SEO calls; `_generate_json` also resolves-and-retries once if a stored model later starts
+  returning 404/zero-quota. Modal is blocking while `gemini.configured` is false.
 - **Interrupted runs.** Pipeline workers are in-process daemon threads. At startup the lifespan
   calls `projects.recover_interrupted_runs()`: any project still in `queued`, `generating`,
   `rendering`, `revising` or `packaging` is marked `failed` with an explanatory message, which

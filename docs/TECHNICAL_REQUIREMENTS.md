@@ -71,7 +71,7 @@ variables win (used by tests). Missing `.env` is fine (all credentials empty, ap
 | `GOOGLE_CLIENT_SECRET` | `""` | Server-side only |
 | `META_APP_ID` | `""` | Meta app id; optional |
 | `META_APP_SECRET` | `""` | Server-side only |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Model id used in `…/models/<model>:generateContent` and `/models` verification |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Preferred text model id. Live verification probes `…/models/<model>:generateContent`; on a model-level miss (404 retired model / zero-quota 429) the server walks current text models from `models.list`, returns the first working model id, and stores it with the encrypted key. Generation retries once with a resolved model if a stored model later stops working |
 | `GEMINI_API_BASE` | `https://generativelanguage.googleapis.com/v1beta` | Optional proxy override; trailing slash stripped |
 | `YOUTUBE_PRIVACY` | `private` | Lower-cased; one of `private`, `unlisted`, `public`; fallback `private` |
 | `PUBLIC_MEDIA_BASE_URL` | `""` | Optional public HTTPS base serving `videos/` for Instagram auto-publishing; trailing slash stripped |

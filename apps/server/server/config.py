@@ -97,7 +97,7 @@ def meta_configured() -> bool:
 
 
 def gemini_model() -> str:
-    return _env("GEMINI_MODEL", "gemini-2.5-flash")
+    return _env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 def gemini_api_base() -> str:

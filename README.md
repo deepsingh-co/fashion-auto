@@ -59,8 +59,9 @@ To change the port, set `REPLACE_PORT` (and update `APP_BASE_URL` in `.env` to m
    `https://aistudio.google.com/apikey`, create/copy a key, switch back — RePlace catches
    it from the clipboard (or paste it manually), verifies it with a real Gemini
    `generateContent` call (so keys from restricted projects are caught immediately),
-   encrypts it, and unlocks the studio. New AI Studio authorization keys start with `AQ.`;
-   classic keys start with `AIza` — both work.
+   auto-selects a current model that key can actually use, encrypts the key, and unlocks
+   the studio. New AI Studio authorization keys start with `AQ.`; classic keys start with
+   `AIza` — both work.
 3. Choose a video type, type a topic, press **Create draft**.
 
 If Google OAuth is not configured yet, the landing page explains exactly which values to
@@ -291,7 +292,7 @@ python -m uvicorn main:app --app-dir apps/server --host 127.0.0.1 --port 8000
 | `APP_BASE_URL` | `http://127.0.0.1:8000` | Origin used for OAuth redirects and Origin allow-list |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty | Google OAuth web client (login + YouTube) |
 | `META_APP_ID` / `META_APP_SECRET` | empty | Meta app (Instagram Graph connector) |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model used with each user's own key |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Preferred Gemini text model for each user's own key; if it is retired or has zero quota for that key, RePlace auto-selects and stores a working current model |
 | `GEMINI_API_BASE` | Google v1beta URL | Override only for a compatible proxy |
 | `YOUTUBE_PRIVACY` | `private` | Default privacy for YouTube uploads (`private`/`unlisted`/`public`) |
 | `PUBLIC_MEDIA_BASE_URL` | empty | Public HTTPS base serving `videos/` for Instagram auto-publishing |
@@ -309,7 +310,7 @@ python -m uvicorn main:app --app-dir apps/server --host 127.0.0.1 --port 8000
 | Gemini says the key is rejected | Create a fresh key at `https://aistudio.google.com/apikey`; ensure the Generative Language API is available for your key. |
 | "Gemini API free tier is not available for this account or Google Cloud project" | Google restricts free-tier inference for some accounts/projects (commonly Google Workspace / Workspace for Education accounts, or projects not eligible for the free tier). Either set up billing on the project in AI Studio (**Billing → Set up billing**, paid tier, prepay minimum applies), or create a key under a different Google account/project that has free-tier access and connect that key in RePlace. |
 | "RePlace stopped before this run finished" | The server was closed or restarted mid-run. Interrupted runs are marked failed on startup — open the project and press **Retry draft generation**. |
-| "The Gemini model … is not available" | Set `GEMINI_MODEL` in `.env` to a model your key can use and restart. |
+| "The Gemini model … is not available" | Google retires models over time (for example `gemini-2.5-flash` returns 404 for keys created after its retirement). RePlace now verifies with a live probe, auto-selects a working current model from the key's own `models.list`, and stores it; if every candidate fails, set `GEMINI_MODEL` in `.env` to a current text model such as `gemini-3.5-flash-lite` and restart. |
 | `content_tracker.xlsx is open` | Close the workbook in Excel/LibreOffice and approve again. |
 | "Could not send the email" | Check SMTP host/port/TLS mode; Gmail needs an App Password and 2FA. |
 | Instagram "needs a Business/Creator account" | Convert the IG account to Professional and link it to a Facebook Page, or use Copy-Paste & Save. |

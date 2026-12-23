@@ -147,7 +147,7 @@ thumbnail, tracker row and scheduled upload — all from one local app.
 | --- | --- | --- |
 | FR-GEM-1 | Helper is forced on login until a key is connected; two steps maximum | Modal cannot be dismissed while `gemini.configured=false` |
 | FR-GEM-2 | Step 1 opens `https://aistudio.google.com/apikey`; Step 2 auto-detects clipboard key on focus/visibility with manual paste fallback | Detect accepts standard `AIza…` and newer AI Studio authorization `AQ.…` keys; paste + Verify always available |
-| FR-GEM-3 | Key is verified with a minimal live Gemini `generateContent` call before saving (not only `models.list`, which answers 200 for restricted projects) | Invalid key or a project blocked from inference (e.g. free tier unavailable, billing/verification needed) shows plain, accurate guidance and is not stored |
+| FR-GEM-3 | Key is verified with a minimal live Gemini `generateContent` call before saving (not only `models.list`, which answers 200 for restricted projects). If the preferred model has been retired or has zero quota for that key, a current text model from the key's own `models.list` is auto-selected, verified and stored with the key. | Invalid key or a project blocked from inference (e.g. free tier unavailable, billing/verification needed) shows plain, accurate guidance and is not stored; a key from a new project works without editing `.env` (e.g. `gemini-2.5-flash` retired → `gemini-3.5-flash-lite` chosen automatically) |
 | FR-GEM-4 | Key stored encrypted (AES-256-GCM) per user; API exposes only `{configured: true/false}` | Raw key absent from DB plaintext and all HTTP responses |
 | FR-GEM-5 | All Gemini calls run server-side using the signed-in user's key | No API key in frontend storage; user can remove key |
 

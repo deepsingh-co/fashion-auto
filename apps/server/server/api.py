@@ -420,10 +420,15 @@ def create_app() -> FastAPI:
         security.check_rate_limit(_client_ip(request), "gemini_verify", 15, 60)
         key = payload.api_key.strip()
         try:
-            gemini.verify_api_key(key)
+            model = gemini.verify_api_key(key)
         except gemini.GeminiError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        store.save_secret(ctx.user["id"], "gemini", {"api_key": key}, {"verified_at": db.utcnow_iso()})
+        store.save_secret(
+            ctx.user["id"],
+            "gemini",
+            {"api_key": key, "model": model},
+            {"verified_at": db.utcnow_iso(), "model": model},
+        )
         # Never echo the raw key back to the browser.
         return {"configured": True}
 

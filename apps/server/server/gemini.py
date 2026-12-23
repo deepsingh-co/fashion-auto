@@ -3,12 +3,15 @@ connected Gemini API key. Keys are only ever held server-side (encrypted)."""
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 
 import httpx
 
 from . import config
+
+log = logging.getLogger("replace.gemini")
 
 SCRIPT_SCHEMA = {
     "type": "OBJECT",
@@ -48,6 +51,37 @@ SEO_SCHEMA = {
 }
 
 
+# Google retired gemini-2.5-flash for new projects; gemini-3.5-flash-lite is the
+# documented replacement and free-tier friendly. A key's project can only call a
+# subset of models, so RePlace tries the preferred model first and then walks
+# this list (and the key's own models.list) until a live probe succeeds.
+MODEL_FALLBACKS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.7-flash",
+    "gemini-helium",
+    "gemini-flash-latest",
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-3.1-pro-preview",
+    "gemini-2.5-pro",
+    "gemini-pro-latest",
+    "gemini-4-carbon",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-4-helium",
+)
+_NON_TEXT_MODEL_HINTS = (
+    "tts", "image", "transcribe", "lyria", "robotics", "computer-use", "omni",
+    "embedding", "gemma", "antigravity", "deep-research", "nano-banana", "aqa",
+)
+
+
 class GeminiError(Exception):
     """User-readable Gemini failure."""
 
@@ -70,13 +104,14 @@ def _error_payload(body: str) -> tuple[str, str]:
     return str(error.get("status") or ""), str(error.get("message") or "")
 
 
-def _friendly_http_error(status: int, body: str) -> str:
+def _friendly_http_error(status: int, body: str, model: str | None = None) -> str:
     """Turn a Gemini HTTP failure into an accurate, actionable message.
 
     Google uses 403 PERMISSION_DENIED for several very different problems
     (free tier unavailable, unverified project, disabled API, leaked key), so
     the error body has to be inspected instead of blaming the key every time.
     """
+    model_name = (model or "").strip() or config.gemini_model()
     error_status, message = _error_payload(body)
     text = f"{error_status} {message} {body or ''}".lower()
 
@@ -128,18 +163,18 @@ def _friendly_http_error(status: int, body: str) -> str:
     if status == 400:
         return (
             "Gemini could not process the request. Try again, and if it keeps happening switch GEMINI_MODEL in .env "
-            "to a model with structured JSON output (for example gemini-2.5-flash)."
+            "to a current model with structured JSON output (for example gemini-3.5-flash-lite)."
         )
     if status == 404:
         return (
-            f"The Gemini model '{config.gemini_model()}' is not available for this key. "
-            "Set GEMINI_MODEL in .env to an available model and restart."
+            f"The Gemini model '{model_name}' is not available for this key (Google may have retired it). "
+            "Set GEMINI_MODEL in .env to a current text model such as gemini-3.5-flash-lite, or connect a fresh key."
         )
     if status == 429:
         if "limit: 0" in text or "limit=0" in text or "limit 0" in text:
             return (
-                f"The Gemini model '{config.gemini_model()}' has zero quota on this key's current tier. "
-                "Try GEMINI_MODEL=gemini-2.5-flash in .env or enable billing in Google AI Studio, then retry."
+                f"The Gemini model '{model_name}' has zero quota on this key's current tier. "
+                "Set GEMINI_MODEL=gemini-3.5-flash-lite in .env or enable billing in Google AI Studio, then retry."
             )
         return "Gemini rate limit or quota reached. Wait a moment and retry, or check your AI Studio quota/billing."
     if status >= 500:
@@ -147,35 +182,159 @@ def _friendly_http_error(status: int, body: str) -> str:
     return f"Gemini request failed (HTTP {status})."
 
 
-def verify_api_key(api_key: str) -> None:
-    """Live verification against the Gemini API. Raises GeminiError if invalid.
-
-    Runs a tiny real generateContent call — not just models.list. Google's
-    models.list endpoint answers 200 even for projects that are blocked from
-    inference (free tier unavailable, billing/verification problems), so only an
-    inference probe proves the key can actually generate.
-    """
+def _clean_key(api_key: str) -> str:
     key = (api_key or "").strip()
     if not key:
         raise GeminiError("Paste your Gemini API key first.")
     if len(key) < 20 or len(key) > 200 or any(ch.isspace() for ch in key):
         raise GeminiError("That does not look like a valid Gemini API key.")
-    url = f"{config.gemini_api_base()}/models/{config.gemini_model()}:generateContent"
-    payload = {
+    return key
+
+
+def _is_text_model(name: str) -> bool:
+    lowered = name.lower()
+    return not any(hint in lowered for hint in _NON_TEXT_MODEL_HINTS)
+
+
+def _probe_payload() -> dict:
+    return {
         "contents": [{"role": "user", "parts": [{"text": "Reply with the single word OK."}]}],
         "generationConfig": {"temperature": 0, "maxOutputTokens": 16},
     }
+
+
+def _probe_model(client: httpx.Client, api_key: str, model: str) -> tuple[int, str]:
+    url = f"{config.gemini_api_base()}/models/{model}:generateContent"
+    resp = client.post(url, headers=_headers(api_key), json=_probe_payload())
+    return resp.status_code, resp.text
+
+
+def _is_retryable_model_miss(status: int, body: str) -> bool:
+    """True when this specific model is unusable but another model may work."""
+    if status == 404:
+        return True
+    if status == 429:
+        _error_status, message = _error_payload(body)
+        text = f"{message} {body or ''}".lower()
+        return "limit: 0" in text or "limit=0" in text or "limit 0" in text
+    return False
+
+
+def _visible_text_models(api_key: str) -> list[str]:
+    """Text models returned by models.list for this key (empty when unavailable)."""
+    found: list[str] = []
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            token = ""
+            for _ in range(5):
+                params: dict[str, Any] = {"pageSize": 1000}
+                if token:
+                    params["pageToken"] = token
+                resp = client.get(
+                    f"{config.gemini_api_base()}/models",
+                    headers=_headers(api_key),
+                    params=params,
+                )
+                if resp.status_code != 200:
+                    return found
+                data = resp.json()
+                for item in data.get("models") or []:
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get("name") or "").rsplit("/", 1)[-1]
+                    methods = item.get("supportedGenerationMethods") or []
+                    if name and "generateContent" in methods and _is_text_model(name) and name not in found:
+                        found.append(name)
+                token = str(data.get("nextPageToken") or "")
+                if not token:
+                    break
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return found
+    return found
+
+
+def resolve_model(api_key: str, preferred: str | None = None) -> str:
+    """Return a Gemini text model that answers a live generateContent probe.
+
+    Tries the preferred/configured model first. Only a model-level miss
+    (404 NOT_FOUND — e.g. a retired model such as gemini-2.5-flash — or a 429
+    with zero quota on this tier) moves on to current replacements and the
+    key's own models.list. Key/project problems (billing/free-tier 403,
+    invalid key, network) raise immediately with the accurate message.
+    """
+    key = _clean_key(api_key)
+    first = (preferred or "").strip() or config.gemini_model()
+    last_error = ""
     try:
         with httpx.Client(timeout=30.0) as client:
-            resp = client.post(url, headers=_headers(key), json=payload)
+            status, body = _probe_model(client, key, first)
+            if status == 200:
+                return first
+            last_error = _friendly_http_error(status, body, first)
+            if not _is_retryable_model_miss(status, body):
+                raise GeminiError(last_error)
+
+            visible = _visible_text_models(key)
+            visible_set = set(visible)
+            candidates: list[str] = []
+            seen = {first}
+
+            def add(name: str) -> None:
+                clean = (name or "").strip()
+                if clean and clean not in seen and _is_text_model(clean):
+                    seen.add(clean)
+                    candidates.append(clean)
+
+            if visible_set:
+                for name in MODEL_FALLBACKS:
+                    if name in visible_set:
+                        add(name)
+                for name in visible:
+                    add(name)
+            else:
+                for name in MODEL_FALLBACKS:
+                    add(name)
+            add(config.gemini_model())
+
+            for model in candidates[:12]:
+                status, body = _probe_model(client, key, model)
+                if status == 200:
+                    log.info("Gemini model resolved for this key: %s", model)
+                    return model
+                last_error = _friendly_http_error(status, body, model)
+                if not _is_retryable_model_miss(status, body):
+                    raise GeminiError(last_error)
     except httpx.HTTPError as exc:
         raise GeminiError("Could not reach the Gemini API. Check your internet connection.") from exc
-    if resp.status_code != 200:
-        raise GeminiError(_friendly_http_error(resp.status_code, resp.text))
+    raise GeminiError(
+        last_error
+        or "No Gemini text model could be used with this key. Create a fresh key in Google AI Studio and try again."
+    )
 
 
-def _generate_json(api_key: str, system_prompt: str, user_text: str, schema: dict, temperature: float = 0.8) -> dict:
-    url = f"{config.gemini_api_base()}/models/{config.gemini_model()}:generateContent"
+def verify_api_key(api_key: str) -> str:
+    """Live verification against the Gemini API. Raises GeminiError if invalid.
+
+    Runs a tiny real generateContent call — not just models.list. Google's
+    models.list endpoint answers 200 even for projects that are blocked from
+    inference (free tier unavailable, billing/verification problems), so only an
+    inference probe proves the key can actually generate. Returns the model id
+    that answered so callers can store and reuse it.
+    """
+    model = resolve_model(api_key, preferred=config.gemini_model())
+    log.info("Gemini key verified live (model=%s)", model)
+    return model
+
+
+def _generate_json(
+    api_key: str,
+    system_prompt: str,
+    user_text: str,
+    schema: dict,
+    temperature: float = 0.8,
+    model: str | None = None,
+) -> dict:
+    active_model = (model or "").strip() or config.gemini_model()
     payload = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": [{"text": user_text}]}],
@@ -187,11 +346,24 @@ def _generate_json(api_key: str, system_prompt: str, user_text: str, schema: dic
     }
     try:
         with httpx.Client(timeout=120.0) as client:
-            resp = client.post(url, headers=_headers(api_key), json=payload)
+            resp = client.post(
+                f"{config.gemini_api_base()}/models/{active_model}:generateContent",
+                headers=_headers(api_key),
+                json=payload,
+            )
+            if resp.status_code != 200 and _is_retryable_model_miss(resp.status_code, resp.text):
+                # The stored/configured model was retired or has zero quota on this
+                # key's tier: resolve a working one and retry once.
+                active_model = resolve_model(api_key, preferred=active_model)
+                resp = client.post(
+                    f"{config.gemini_api_base()}/models/{active_model}:generateContent",
+                    headers=_headers(api_key),
+                    json=payload,
+                )
     except httpx.HTTPError as exc:
         raise GeminiError("Could not reach the Gemini API. Check your internet connection.") from exc
     if resp.status_code != 200:
-        raise GeminiError(_friendly_http_error(resp.status_code, resp.text))
+        raise GeminiError(_friendly_http_error(resp.status_code, resp.text, active_model))
     try:
         data = resp.json()
     except ValueError as exc:
@@ -382,7 +554,13 @@ def _reference_block(reference_context: str | None) -> str:
     )
 
 
-def generate_script(api_key: str, skill: dict, project: dict, reference_context: str | None = None) -> dict:
+def generate_script(
+    api_key: str,
+    skill: dict,
+    project: dict,
+    reference_context: str | None = None,
+    model: str | None = None,
+) -> dict:
     system_prompt = build_script_system_prompt(skill, project["language"])
     user_text = (
         f"Create a storyboard for this topic.\n"
@@ -392,7 +570,7 @@ def generate_script(api_key: str, skill: dict, project: dict, reference_context:
         f"{_reference_block(reference_context)}\n"
         "Return the complete storyboard JSON now."
     )
-    raw = _generate_json(api_key, system_prompt, user_text, SCRIPT_SCHEMA, temperature=0.85)
+    raw = _generate_json(api_key, system_prompt, user_text, SCRIPT_SCHEMA, temperature=0.85, model=model)
     return normalize_script(skill, raw, project["title"])
 
 
@@ -403,6 +581,7 @@ def revise_script(
     previous_script: dict,
     feedback: str,
     reference_context: str | None = None,
+    model: str | None = None,
 ) -> dict:
     system_prompt = build_script_system_prompt(skill, project["language"])
     user_text = (
@@ -415,11 +594,11 @@ def revise_script(
         f"USER FEEDBACK (apply this precisely, change only what is needed):\n{feedback.strip()}\n\n"
         "Return the complete revised storyboard JSON."
     )
-    raw = _generate_json(api_key, system_prompt, user_text, SCRIPT_SCHEMA, temperature=0.6)
+    raw = _generate_json(api_key, system_prompt, user_text, SCRIPT_SCHEMA, temperature=0.6, model=model)
     return normalize_script(skill, raw, project["title"])
 
 
-def generate_seo(api_key: str, skill: dict, project: dict, script: dict) -> dict:
+def generate_seo(api_key: str, skill: dict, project: dict, script: dict, model: str | None = None) -> dict:
     language = project["language"]
     system_prompt = (
         "You are a short-form video packaging strategist. Return ONLY JSON matching the schema.\n"
@@ -438,5 +617,5 @@ def generate_seo(api_key: str, skill: dict, project: dict, script: dict) -> dict
         f"Skill: {skill['name']} — {skill['tagline']}\n"
         f"Storyboard JSON:\n{json.dumps(script, ensure_ascii=False)}\n"
     )
-    raw = _generate_json(api_key, system_prompt, user_text, SEO_SCHEMA, temperature=0.7)
+    raw = _generate_json(api_key, system_prompt, user_text, SEO_SCHEMA, temperature=0.7, model=model)
     return normalize_seo(raw, project["title"])

@@ -500,48 +500,80 @@ def test_gemini_error_messages() -> str:
     assert "quota" in gemini._friendly_http_error(429, json.dumps(quota)).lower()
     prepay = {"error": {"code": 402, "status": "FAILED_PRECONDITION", "message": "Prepay credit balance is empty"}}
     assert "credit" in gemini._friendly_http_error(402, json.dumps(prepay)).lower()
-    return "free tier / verification / leaked / disabled API / invalid key / quota / prepay each get an accurate message"
+    retired = {
+        "error": {
+            "code": 404,
+            "status": "NOT_FOUND",
+            "message": "models/gemini-2.5-flash is not found for API version v1beta, or is not supported for generateContent.",
+        }
+    }
+    retired_msg = gemini._friendly_http_error(404, json.dumps(retired), "gemini-2.5-flash")
+    assert "gemini-2.5-flash" in retired_msg and "not available" in retired_msg.lower(), retired_msg
+    assert "gemini-3.5-flash-lite" in gemini.MODEL_FALLBACKS, "replacement for retired 2.5-flash must be a fallback"
+    return "free tier / verification / leaked / disabled API / invalid key / quota / prepay / retired model each get an accurate message"
+
+
+class _FakeGeminiClient:
+    """Scriptable stand-in for httpx.Client (posts by model, models.list GET)."""
+
+    def __init__(self, calls: list[dict], post_routes: dict[str, list[tuple[int, str]]], list_payload: list):
+        self.calls = calls
+        self.post_routes = post_routes
+        self.list_payload = list_payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get(self, url, headers=None, params=None, **kwargs):
+        self.calls.append({"method": "GET", "url": url, "params": params or {}})
+        return _FakeGeminiResponse(self.list_payload[0], self.list_payload[1])
+
+    def post(self, url, headers=None, **kwargs):
+        body = kwargs.get("json") or {}
+        self.calls.append({"method": "POST", "url": url, "headers": headers or {}, "json": body})
+        model = url.split("/models/", 1)[1].split(":", 1)[0]
+        queue = self.post_routes.get(model)
+        if queue:
+            status, text = queue.pop(0)
+        else:
+            status, text = 404, json.dumps({"error": {"code": 404, "status": "NOT_FOUND", "message": f"models/{model} is not found"}})
+        return _FakeGeminiResponse(status, text)
+
+
+class _FakeGeminiResponse:
+    def __init__(self, status_code: int, text: str):
+        self.status_code = status_code
+        self.text = text
+
+    def json(self):
+        return json.loads(self.text or "{}")
+
+
+def _fake_gemini_client(calls: list[dict], post_routes: dict[str, list[tuple[int, str]]], list_payload: list):
+    return lambda *args, **kwargs: _FakeGeminiClient(calls, post_routes, list_payload)
 
 
 def test_verify_api_key_probe() -> str:
     calls: list[dict] = []
-    next_response: list = []
-
-    class FakeResponse:
-        def __init__(self, status_code: int, text: str):
-            self.status_code = status_code
-            self.text = text
-
-    class FakeClient:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return False
-
-        def get(self, url, headers=None, **kwargs):
-            calls.append({"method": "GET", "url": url})
-            return FakeResponse(200, "{}")
-
-        def post(self, url, headers=None, json=None, **kwargs):
-            calls.append({"method": "POST", "url": url, "headers": headers or {}, "json": json or {}})
-            return FakeResponse(next_response[0], next_response[1])
-
+    post_routes: dict[str, list[tuple[int, str]]] = {}
+    list_payload: list = [200, json.dumps({"models": []})]
     real_client = gemini.httpx.Client
-    gemini.httpx.Client = FakeClient  # type: ignore[assignment]
+    gemini.httpx.Client = _fake_gemini_client(calls, post_routes, list_payload)  # type: ignore[assignment]
     try:
-        next_response[:] = [
-            403,
-            json.dumps({
-                "error": {
-                    "code": 403,
-                    "status": "PERMISSION_DENIED",
-                    "message": "The Gemini API free tier is not available for this project. Please set up billing.",
-                }
-            }),
+        post_routes[config.gemini_model()] = [
+            (
+                403,
+                json.dumps({
+                    "error": {
+                        "code": 403,
+                        "status": "PERMISSION_DENIED",
+                        "message": "The Gemini API free tier is not available for this project. Please set up billing.",
+                    }
+                }),
+            )
         ]
         msg = expect_raises(gemini.GeminiError, lambda: gemini.verify_api_key("AQ." + "x" * 50), contains="free tier")
         assert "billing" in msg.lower(), msg
@@ -549,13 +581,80 @@ def test_verify_api_key_probe() -> str:
         assert calls[-1]["url"].endswith(f"/models/{config.gemini_model()}:generateContent"), calls[-1]["url"]
         assert calls[-1]["headers"].get("x-goog-api-key") == "AQ." + "x" * 50
         assert calls[-1]["json"].get("contents"), "probe must send a minimal generateContent payload"
+        assert [c["method"] for c in calls] == ["POST"], "billing/auth 403 must not trigger model discovery"
 
-        next_response[:] = [200, '{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}']
-        gemini.verify_api_key("AQ." + "x" * 50)
-        assert all(call["method"] == "POST" for call in calls), "models.list must not be used for verification"
+        calls.clear()
+        post_routes.clear()
+        post_routes[config.gemini_model()] = [(200, '{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}')]
+        model = gemini.verify_api_key("AQ." + "x" * 50)
+        assert model == config.gemini_model(), model
+        assert [c["method"] for c in calls] == ["POST"], "a working preferred model needs one probe, no models.list"
     finally:
         gemini.httpx.Client = real_client  # type: ignore[assignment]
     return "key verification runs a real generateContent probe and maps a restricted project to billing guidance"
+
+
+def test_gemini_model_resolution() -> str:
+    calls: list[dict] = []
+    post_routes: dict[str, list[tuple[int, str]]] = {}
+    retired_model = "gemini-2.5-flash"
+    working_model = "gemini-3.5-flash-lite"
+    list_payload: list = [
+        200,
+        json.dumps({
+            "models": [
+                {"name": f"models/{retired_model}", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.8-flash-tts", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.1-flash-image", "supportedGenerationMethods": ["generateContent"]},
+                {"name": f"models/{working_model}", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.6-flash", "supportedGenerationMethods": ["generateContent"]},
+            ]
+        }),
+    ]
+    not_found = json.dumps({
+        "error": {
+            "code": 404,
+            "status": "NOT_FOUND",
+            "message": f"models/{retired_model} is not found for API version v1beta, or is not supported for generateContent.",
+        }
+    })
+    real_client = gemini.httpx.Client
+    gemini.httpx.Client = _fake_gemini_client(calls, post_routes, list_payload)  # type: ignore[assignment]
+    try:
+        # Retired preferred model (404) -> models.list -> first working text model.
+        post_routes[retired_model] = [(404, not_found)]
+        post_routes[working_model] = [(200, '{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}')]
+        model = gemini.resolve_model("AQ." + "x" * 50, preferred=retired_model)
+        assert model == working_model, (model, calls)
+        assert calls[0]["method"] == "POST" and f"/models/{retired_model}:" in calls[0]["url"]
+        assert calls[1]["method"] == "GET" and calls[1]["url"].endswith("/models")
+        assert all("tts" not in c["url"] and "image" not in c["url"] for c in calls if c["method"] == "POST"), calls
+        assert calls[-1]["method"] == "POST" and calls[-1]["url"].endswith(f"/models/{working_model}:generateContent")
+
+        # Runtime generation: a stored model that 404s is auto-replaced and retried once.
+        calls.clear()
+        post_routes.clear()
+        post_routes[retired_model] = [(404, not_found)]
+        answer = json.dumps({"title": "Recovered", "scenes": []})
+        post_routes[working_model] = [
+            (200, '{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}'),
+            (200, json.dumps({"candidates": [{"content": {"parts": [{"text": answer}]}}]})),
+        ]
+        parsed = gemini._generate_json(
+            "AQ." + "x" * 50,
+            "system prompt",
+            "user prompt",
+            {"type": "OBJECT"},
+            temperature=0.2,
+            model=retired_model,
+        )
+        assert parsed["title"] == "Recovered", parsed
+        posts = [c for c in calls if c["method"] == "POST"]
+        assert any(f"/models/{retired_model}:" in c["url"] for c in posts), posts
+        assert f"/models/{working_model}:" in posts[-1]["url"], posts[-1]["url"]
+    finally:
+        gemini.httpx.Client = real_client  # type: ignore[assignment]
+    return "a retired model (404) is replaced via models.list at connect time and auto-retried during generation"
 
 
 def test_interrupted_runs_recovery() -> str:
@@ -939,6 +1038,7 @@ def main() -> int:
     section("Pipeline resilience & Gemini errors")
     run("Gemini HTTP errors map to accurate, actionable messages", test_gemini_error_messages)
     run("Gemini key verification runs a real generateContent probe", test_verify_api_key_probe)
+    run("Retired Gemini models are auto-replaced with a working model", test_gemini_model_resolution)
     run("Interrupted pipeline runs are recovered at startup", test_interrupted_runs_recovery)
 
     failed = [item for item in _results if not item[1]]
