@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS projects (
     feedback_log TEXT NOT NULL DEFAULT '[]',
     seo_json TEXT,
     package_path TEXT,
+    audio_json TEXT,
     error TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -76,6 +77,7 @@ CREATE TABLE IF NOT EXISTS versions (
     script_json TEXT NOT NULL,
     feedback TEXT,
     video_path TEXT NOT NULL,
+    audio_json TEXT,
     created_at TEXT NOT NULL,
     UNIQUE(project_id, version)
 );
@@ -173,6 +175,20 @@ def db() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     with db() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Idempotent additive migrations for databases created by older builds."""
+    additions = {
+        "projects": {"audio_json": "TEXT"},
+        "versions": {"audio_json": "TEXT"},
+    }
+    for table, columns in additions.items():
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        for column, decl in columns.items():
+            if column not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
 
 def query_all(sql: str, params: tuple | list = ()) -> list[dict[str, Any]]:
