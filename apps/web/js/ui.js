@@ -36,7 +36,9 @@
     logout: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>',
     bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>',
     shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
-    wand: '<path d="M15 4V2M15 10V8M11 6H9M21 6h-2M18.5 3.5l-1 1M18.5 8.5l-1-1M11.5 3.5l1 1M4 20L13 11"/>'
+    wand: '<path d="M15 4V2M15 10V8M11 6H9M21 6h-2M18.5 3.5l-1 1M18.5 8.5l-1-1M11.5 3.5l1 1M4 20L13 11"/>',
+    volume: '<path d="M4 9.5v5h3.8l4.7 3.8V5.7L7.8 9.5H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>',
+    music: '<path d="M9 17.5V5.8l10-2v11.4"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.2" r="2.5"/>'
   };
 
   function esc(value) {
@@ -138,7 +140,7 @@
   const PROJECT_STATUS = {
     queued: { label: "Queued", cls: "pill-slate", pulse: true },
     generating: { label: "Writing storyboard", cls: "pill-amber", pulse: true },
-    rendering: { label: "Rendering video", cls: "pill-amber", pulse: true },
+    rendering: { label: "Rendering video + audio", cls: "pill-amber", pulse: true },
     revising: { label: "Revising draft", cls: "pill-amber", pulse: true },
     packaging: { label: "Packaging", cls: "pill-amber", pulse: true },
     draft_ready: { label: "Draft ready", cls: "pill-green", pulse: false },
