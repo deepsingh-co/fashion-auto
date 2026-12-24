@@ -1,8 +1,10 @@
-"""Video project pipeline: Gemini storyboard → local render → revision loop
-→ final packaging (SEO, 4:5 thumbnail, tracker row, scheduled uploads).
+"""Video project pipeline: Gemini storyboard → local audio (voice-over + music)
+→ local render → revision loop → final packaging (SEO, 4:5 thumbnail, tracker
+row, scheduled uploads).
 
 Each step runs in a daemon worker thread and updates the project row so the
-studio UI can poll real progress.
+studio UI can poll real progress. Audio is built in the same run as the video
+and muxed into the same MP4, so one click yields a finished video with sound.
 """
 from __future__ import annotations
 
@@ -10,12 +12,13 @@ import json
 import logging
 import re
 import shutil
+import tempfile
 import threading
 from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import config, crypto, db, gemini, notifications, renderer, scheduler, security, skills, store, tracker
+from . import audio, config, crypto, db, gemini, notifications, renderer, scheduler, security, skills, store, tracker
 
 log = logging.getLogger("replace.projects")
 
@@ -28,6 +31,7 @@ _ALLOWED_COLUMNS = {
     "script_json",
     "seo_json",
     "package_path",
+    "audio_json",
     "feedback_log",
     "updated_at",
 }
@@ -127,6 +131,60 @@ def _rel_to_videos(path: Path) -> str:
     return path.resolve().relative_to(config.videos_dir()).as_posix()
 
 
+def _audio_meta_for_video(meta: dict, attached: bool, had_track: bool) -> dict:
+    """Reconcile audio metadata with what actually ended up inside the MP4."""
+    result = dict(meta or {})
+    if attached:
+        result["has_audio"] = True
+        return result
+    result["has_audio"] = False
+    result["music"] = False
+    result["narration"] = False
+    result["narration_source"] = "none"
+    result["voice"] = ""
+    result["scenes_narrated"] = 0
+    if not result.get("reason"):
+        result["reason"] = (
+            "Audio was generated but could not be muxed into the video; this draft is silent."
+            if had_track
+            else "No audio track was available for this draft."
+        )
+    return result
+
+
+def _render_with_audio(project: dict, skill_id: str, script: dict, api_key: str, video_path: Path) -> tuple[dict, dict]:
+    """Build voice-over + music, then render the video and mux audio in one pass.
+
+    Returns the (possibly retimed) script and the audio metadata to store.
+    Audio or muxing failures never fail the draft: the silent cut is saved.
+    """
+    with tempfile.TemporaryDirectory(prefix="replace_audio_") as audio_tmp:
+        try:
+            result = audio.build_audio_track(skill_id, project, script, Path(audio_tmp), api_key=api_key)
+        except Exception:  # noqa: BLE001 - audio must never block a draft
+            log.exception("Audio track build failed for project %s", project.get("id"))
+            result = {
+                "path": None,
+                "script": script,
+                "meta": {
+                    "has_audio": False,
+                    "music": False,
+                    "narration": False,
+                    "narration_source": "none",
+                    "voice": "",
+                    "scenes_narrated": 0,
+                    "scenes_total": len(script.get("scenes") or []),
+                    "reason": "Audio generation was unavailable for this draft.",
+                },
+            }
+        final_script = result.get("script") or script
+        audio_path = result.get("path")
+        meta = dict(result.get("meta") or {})
+        attached = renderer.render_video(skill_id, project, final_script, video_path, audio_path=audio_path)
+        meta = _audio_meta_for_video(meta, attached, audio_path is not None)
+        return final_script, meta
+
+
 # ── Draft generation (v1) ───────────────────────────────────────────────────
 
 def start_draft_generation(project_id: int) -> None:
@@ -138,7 +196,7 @@ def _run_draft(project_id: int) -> None:
         project = db.query_one("SELECT * FROM projects WHERE id=?", (project_id,))
         if not project:
             return
-        _update_project(project_id, status="generating", error=None)
+        _update_project(project_id, status="generating", error=None, audio_json=None)
         api_key, model = _gemini_credentials(project["user_id"])
         skill = skills.get_skill(project["skill_id"])
         ref_ctx = _reference_context(project)
@@ -149,28 +207,41 @@ def _run_draft(project_id: int) -> None:
         pkg_dir = _package_dir(project)
         pkg_dir.mkdir(parents=True, exist_ok=True)
         video_path = pkg_dir / f"draft_v{version}.mp4"
-        renderer.render_video(skill["id"], project, script, video_path)
+        script, audio_meta = _render_with_audio(project, skill["id"], script, api_key, video_path)
         video_rel = _rel_to_videos(video_path)
 
         now = db.utcnow_iso()
         script_json = json.dumps(script, ensure_ascii=False)
+        audio_json = json.dumps(audio_meta, ensure_ascii=False)
         with db.db() as conn:
             conn.execute(
-                "INSERT INTO versions (project_id, version, script_json, feedback, video_path, created_at) VALUES (?,?,?,?,?,?)",
-                (project_id, version, script_json, None, video_rel, now),
+                "INSERT INTO versions (project_id, version, script_json, feedback, video_path, audio_json, created_at) VALUES (?,?,?,?,?,?,?)",
+                (project_id, version, script_json, None, video_rel, audio_json, now),
             )
             conn.execute(
-                "UPDATE projects SET status='draft_ready', version=?, script_json=?, error=NULL, updated_at=? WHERE id=?",
-                (version, script_json, now, project_id),
+                "UPDATE projects SET status='draft_ready', version=?, script_json=?, audio_json=?, error=NULL, updated_at=? WHERE id=?",
+                (version, script_json, audio_json, now, project_id),
             )
+        sound_note = _sound_note(audio_meta)
         notifications.dispatch_alert(
             project["user_id"],
             project,
             f"Draft v{version} ready — {project['title']}",
-            f"Your {skill['name']} draft is rendered. Open RePlace to preview it, request changes, or approve & package.",
+            f"Your {skill['name']} draft is rendered with {sound_note}. Open RePlace to preview it, request changes, or approve & package.",
         )
     except Exception as exc:  # noqa: BLE001
         _fail(project_id, exc)
+
+
+def _sound_note(audio_meta: dict | None) -> str:
+    meta = audio_meta or {}
+    if not meta.get("has_audio"):
+        return "no audio track (audio was unavailable for this draft)"
+    if meta.get("narration") and meta.get("music"):
+        return "voice-over + music"
+    if meta.get("narration"):
+        return "voice-over"
+    return "music"
 
 
 # ── Revision loop (draft v2, v3, …) ─────────────────────────────────────────
@@ -184,7 +255,7 @@ def _run_revision(project_id: int, feedback: str) -> None:
         project = db.query_one("SELECT * FROM projects WHERE id=?", (project_id,))
         if not project:
             return
-        _update_project(project_id, status="revising", error=None)
+        _update_project(project_id, status="revising", error=None, audio_json=None)
         api_key, model = _gemini_credentials(project["user_id"])
         skill = skills.get_skill(project["skill_id"])
         try:
@@ -201,11 +272,12 @@ def _run_revision(project_id: int, feedback: str) -> None:
         pkg_dir = _package_dir(project)
         pkg_dir.mkdir(parents=True, exist_ok=True)
         video_path = pkg_dir / f"draft_v{version}.mp4"
-        renderer.render_video(skill["id"], project, script, video_path)
+        script, audio_meta = _render_with_audio(project, skill["id"], script, api_key, video_path)
         video_rel = _rel_to_videos(video_path)
 
         now = db.utcnow_iso()
         script_json = json.dumps(script, ensure_ascii=False)
+        audio_json = json.dumps(audio_meta, ensure_ascii=False)
         try:
             feedback_log = json.loads(project.get("feedback_log") or "[]")
         except ValueError:
@@ -215,18 +287,18 @@ def _run_revision(project_id: int, feedback: str) -> None:
         feedback_log.append({"version": version, "feedback": feedback.strip()[:1500], "created_at": now})
         with db.db() as conn:
             conn.execute(
-                "INSERT INTO versions (project_id, version, script_json, feedback, video_path, created_at) VALUES (?,?,?,?,?,?)",
-                (project_id, version, script_json, feedback.strip()[:1500], video_rel, now),
+                "INSERT INTO versions (project_id, version, script_json, feedback, video_path, audio_json, created_at) VALUES (?,?,?,?,?,?,?)",
+                (project_id, version, script_json, feedback.strip()[:1500], video_rel, audio_json, now),
             )
             conn.execute(
-                "UPDATE projects SET status='draft_ready', version=?, script_json=?, feedback_log=?, seo_json=NULL, error=NULL, updated_at=? WHERE id=?",
-                (version, script_json, json.dumps(feedback_log, ensure_ascii=False), now, project_id),
+                "UPDATE projects SET status='draft_ready', version=?, script_json=?, audio_json=?, feedback_log=?, seo_json=NULL, error=NULL, updated_at=? WHERE id=?",
+                (version, script_json, audio_json, json.dumps(feedback_log, ensure_ascii=False), now, project_id),
             )
         notifications.dispatch_alert(
             project["user_id"],
             project,
             f"Draft v{version} ready — {project['title']}",
-            f"Gemini applied your notes and rendered Draft v{version}. Preview it and approve when it feels right.",
+            f"Gemini applied your notes and rendered Draft v{version} with {_sound_note(audio_meta)}. Preview it and approve when it feels right.",
         )
     except Exception as exc:  # noqa: BLE001
         _fail(project_id, exc)
@@ -326,11 +398,16 @@ def _run_packaging(project_id: int) -> None:
                 (json.dumps(seo, ensure_ascii=False), pkg_rel, now, project_id),
             )
         extra = f" {queued} scheduled upload(s) queued." if queued else ""
+        try:
+            audio_meta = json.loads(project.get("audio_json") or "{}")
+        except ValueError:
+            audio_meta = {}
+        video_note = "the video + audio .mp4" if audio_meta.get("has_audio") else "the .mp4"
         notifications.dispatch_alert(
             project["user_id"],
             project,
             f"Final package ready — {project['title']}",
-            f"v{version} is packaged: SEO copy, a 4:5 thumbnail, the .mp4 and a content_tracker.xlsx row are ready.{extra}",
+            f"v{version} is packaged: SEO copy, a 4:5 thumbnail, {video_note} and a content_tracker.xlsx row are ready.{extra}",
         )
     except Exception as exc:  # noqa: BLE001
         _fail(project_id, exc)
