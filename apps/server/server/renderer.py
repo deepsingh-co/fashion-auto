@@ -1026,14 +1026,61 @@ def _run_ffmpeg(args: list[str], cwd: Path) -> None:
         raise RenderError("FFmpeg failed: " + " | ".join(tail)[:400])
 
 
-def render_video(skill_id: str, project: dict, script: dict, out_path: Path) -> None:
-    """Render all scenes with Pillow and encode a real H.264 1080×1920 MP4."""
+def mux_audio(video_path: Path, audio_path: Path, out_path: Path) -> None:
+    """Attach an audio track to a rendered MP4 (video stream copied, audio AAC).
+
+    H.264 video is stream-copied so nothing is re-encoded; audio becomes
+    48 kHz stereo AAC and the container gets the faststart index for web/social
+    playback. Raises RenderError when either input is missing or FFmpeg fails.
+    """
+    video_path = Path(video_path)
+    audio_path = Path(audio_path)
+    out_path = Path(out_path)
+    if not video_path.is_file() or video_path.stat().st_size < 1024:
+        raise RenderError("The silent video track is missing.")
+    if not audio_path.is_file() or audio_path.stat().st_size < 512:
+        raise RenderError("The audio track is missing.")
+    ffmpeg = find_ffmpeg()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    _run_ffmpeg(
+        [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(video_path.resolve()),
+            "-i", str(audio_path.resolve()),
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
+            "-shortest", "-movflags", "+faststart",
+            str(out_path.resolve()),
+        ],
+        out_path.parent,
+    )
+    if not out_path.is_file() or out_path.stat().st_size < 1024:
+        raise RenderError("Audio mux finished but the video file is missing.")
+
+
+def render_video(
+    skill_id: str,
+    project: dict,
+    script: dict,
+    out_path: Path,
+    audio_path: Path | None = None,
+) -> bool:
+    """Render all scenes with Pillow and encode a real H.264 1080×1920 MP4.
+
+    When ``audio_path`` is given (a mixed voice-over + music WAV), it is muxed
+    into the same MP4 as AAC so one click yields a finished video with sound.
+    Returns True when an audio track was attached. If audio muxing fails the
+    silent cut is still saved and False is returned, so a draft never fails
+    only because of audio.
+    """
     out_path = safe_resolve_under(config.videos_dir(), out_path)
     scenes = script.get("scenes") or []
     if not scenes:
         raise RenderError("Storyboard has no scenes to render.")
     ffmpeg = find_ffmpeg()
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    audio_attached = False
 
     with tempfile.TemporaryDirectory(prefix="replace_render_") as tmp:
         work = Path(tmp)
@@ -1075,15 +1122,26 @@ def render_video(skill_id: str, project: dict, script: dict, out_path: Path) -> 
 
         concat_file = work / "concat.txt"
         concat_file.write_text("\n".join(f"file '{name}'" for name in clips), encoding="utf-8")
+        silent = work / "silent.mp4"
         _run_ffmpeg(
             [
                 ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
                 "-f", "concat", "-safe", "0", "-i", concat_file.name,
                 "-c", "copy", "-movflags", "+faststart",
-                str(out_path),
+                str(silent),
             ],
             work,
         )
 
+        if audio_path is not None and Path(audio_path).is_file():
+            try:
+                mux_audio(silent, Path(audio_path), out_path)
+                audio_attached = True
+            except RenderError:
+                audio_attached = False
+        if not audio_attached:
+            shutil.copyfile(silent, out_path)
+
     if not out_path.is_file() or out_path.stat().st_size < 1024:
         raise RenderError("Render finished but the video file is missing.")
+    return audio_attached
