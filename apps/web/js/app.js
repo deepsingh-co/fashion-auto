@@ -506,13 +506,14 @@
                 <p class="hint" id="alert-hint">${alertHint(state.draft.alert_method, alerts)}</p>
               </div>
               <div class="field span-4 create-submit">
-                <button class="btn btn-primary btn-lg btn-block" id="create-btn" type="submit">${icon("sparkles")}<span class="btn-label">Generate storyboard &amp; draft</span></button>
+                <button class="btn btn-primary btn-lg btn-block" id="create-btn" type="submit">${icon("sparkles")}<span class="btn-label">Generate video + audio</span></button>
+                <p class="hint">One click: storyboard, voice-over, music and a 1080×1920 MP4 with sound.</p>
               </div>
             </div>
             <p class="form-error hidden" id="create-error" role="alert"></p>
             <div class="create-foot">
-              <span class="flow"><b>1</b> Gemini storyboard <span>→</span> <b>2</b> 1080×1920 MP4 <span>→</span> <b>3</b> Alert <span>→</span> <b>4</b> Review &amp; approve</span>
-              <span>Rendering happens on this PC — usually 1–2 minutes.</span>
+              <span class="flow"><b>1</b> Gemini storyboard <span>→</span> <b>2</b> Voice-over + music <span>→</span> <b>3</b> 1080×1920 MP4 with sound <span>→</span> <b>4</b> Review &amp; approve</span>
+              <span>Video + audio are rendered together on this PC — usually 1–3 minutes.</span>
             </div>
           </form>
         </div>
@@ -566,7 +567,7 @@
       state.submitting.create = false;
       state.draft.title = "";
       state.draft.reference_url = "";
-      ui.toast("Draft started — Gemini is writing your storyboard.", "info", 4200);
+      ui.toast("Draft started — Gemini writes the storyboard, then RePlace attaches voice-over + music and renders the video in one pass.", "info", 5200);
       navigate("projects/" + project.id);
     } catch (err) {
       state.submitting.create = false;
@@ -591,7 +592,9 @@
       '<span class="project-cover">' + cover + "</span>" +
       '<span class="project-main">' +
       '<span class="project-title">' + esc(p.title) + "</span>" +
-      '<span class="project-meta"><span>' + esc(p.skill_name) + '</span><span class="sep"></span><span>' + esc(p.language) + '</span><span class="sep"></span><span>' + esc(ui.alertLabel(p.alert_method)) + '</span><span class="sep"></span><span>Updated ' + esc(ui.timeAgo(p.updated_at)) + "</span></span>" +
+      '<span class="project-meta"><span>' + esc(p.skill_name) + '</span><span class="sep"></span><span>' + esc(p.language) + '</span><span class="sep"></span><span>' + esc(ui.alertLabel(p.alert_method)) + "</span>" +
+      (p.has_audio ? '<span class="sep"></span><span class="proj-sound">' + icon("volume") + " Voice-over + music</span>" : "") +
+      '<span class="sep"></span><span>Updated ' + esc(ui.timeAgo(p.updated_at)) + "</span></span>" +
       "</span>" +
       '<span class="project-side">' + ui.statusPill(p.status) + '<span class="project-ver">' + (p.version > 0 ? "v" + p.version : "") + "</span></span>" +
       '<span class="project-go">' + icon("chevronRight") + "</span>" +
@@ -670,7 +673,8 @@
   function projectKey(p) {
     const queueKey = (p.queue || []).map(function (q) { return q.status + ":" + (q.remote_id || ""); }).join(",");
     const media = p.media || {};
-    return [p.status, p.version, p.error || "", media.video_url || "", media.thumbnail_url || "", p.seo ? "1" : "0", queueKey].join("|");
+    const audioKey = p.audio ? (p.audio.has_audio ? "sound" : "silent") + ":" + (p.audio.narration_source || "") + ":" + (p.audio.voice || "") : "";
+    return [p.status, p.version, p.error || "", media.video_url || "", media.thumbnail_url || "", p.seo ? "1" : "0", audioKey, queueKey].join("|");
   }
 
   async function loadProjectView(id) {
@@ -716,9 +720,9 @@
         renderProject();
         if (prev.status !== fresh.status) {
           if (fresh.status === "draft_ready") {
-            ui.toast("Draft v" + fresh.version + " is ready to preview.", "success", 4500);
+            ui.toast("Draft v" + fresh.version + " is ready — video + audio attached. Unmute to hear it.", "success", 5000);
           } else if (fresh.status === "packaged") {
-            ui.toast("Final package ready — SEO copy, thumbnail and tracker row saved.", "success", 5000);
+            ui.toast("Final package ready — video + audio, SEO copy, thumbnail and tracker row saved.", "success", 5000);
           } else if (fresh.status === "failed") {
             ui.toast("The pipeline stopped — read the note and retry.", "error", 5500);
           }
@@ -729,12 +733,56 @@
     }, 2500);
   }
 
+  /* ── Audio metadata helpers ───────────────────────────────────────────── */
+
+  function audioInfo(p, version) {
+    const v = Number(version) || 0;
+    const latest = Number(p.version) || 0;
+    const row = (p.versions || []).filter(function (item) { return Number(item.version) === v; })[0];
+    if (row && row.audio && (v !== latest || !p.audio)) { return row.audio; }
+    if (v === latest && p.audio) { return p.audio; }
+    return row && row.audio ? row.audio : null;
+  }
+
+  function audioKindLabel(a) {
+    if (a.narration && a.music) { return "Voice-over + music"; }
+    if (a.narration) { return "Voice-over"; }
+    if (a.music) { return "Music bed"; }
+    return "Audio";
+  }
+
+  function audioDetails(a) {
+    const parts = [];
+    if (a.narration) {
+      const narrated = Number(a.scenes_narrated) || 0;
+      const total = Number(a.scenes_total) || 0;
+      let line = "Voice-over";
+      if (a.voice) { line += " by " + a.voice; }
+      if (total > 0) { line += " (" + narrated + " of " + total + " scenes)"; }
+      parts.push(line);
+    }
+    if (a.music) { parts.push("Music: " + (a.music_label || a.music_style || "original bed")); }
+    return parts.join(" · ");
+  }
+
+  function audioStripHtml(a) {
+    if (!a) { return ""; }
+    if (a.has_audio) {
+      return '<div class="audio-strip"><span class="pill pill-red">' + icon("volume") + " " + esc(audioKindLabel(a)) + '</span>' +
+        '<span class="audio-desc">' + esc(audioDetails(a)) + "</span></div>";
+    }
+    if (a.reason) {
+      return '<div class="audio-strip"><span class="pill pill-slate">' + icon("volume") + ' Silent cut</span><span class="audio-desc">' + esc(a.reason) + "</span></div>";
+    }
+    return "";
+  }
+
   function progressMeta(p) {
     const v = p.version || 0;
     switch (p.status) {
       case "queued": return { title: "Queued", sub: "Your draft is next in line on this PC." };
-      case "generating": return { title: "Gemini is writing the storyboard", sub: "Structuring the hook, scenes and takeaway for your topic." };
-      case "rendering": return { title: "Rendering Draft v" + Math.max(1, v), sub: "Pillow + FFmpeg are turning the scenes into a 1080×1920 MP4. This usually takes under two minutes." };
+      case "generating": return { title: "Gemini is writing the storyboard", sub: "Structuring the hook, scenes and a speakable takeaway for your topic." };
+      case "rendering": return { title: "Rendering Draft v" + Math.max(1, v) + " with audio", sub: "Adding voice-over and a music bed, then encoding the 1080×1920 MP4. Video + audio land together — this usually takes 1–3 minutes." };
       case "revising": return { title: "Gemini is applying your notes", sub: "Rewriting the storyboard for Draft v" + Math.max(1, v) + "." };
       case "packaging": return { title: "Packaging your final cut", sub: "Writing SEO copy, drawing the 4:5 thumbnail, logging the tracker row and queueing scheduled uploads." };
       default: return { title: "Working…", sub: "Hang tight." };
@@ -745,7 +793,7 @@
     const s = p.status;
     if (s === "packaging") {
       return [
-        { label: "Storyboard & render", state: "done" },
+        { label: "Storyboard, audio & render", state: "done" },
         { label: "SEO copy & 4:5 thumbnail", state: "now" },
         { label: "Tracker row & queue", state: "todo" }
       ];
@@ -753,20 +801,20 @@
     if (s === "rendering") {
       return [
         { label: "Storyboard written", state: "done" },
-        { label: "Rendering 1080×1920 MP4", state: "now" },
+        { label: "Voice-over + music + 1080×1920 MP4", state: "now" },
         { label: "Draft ready", state: "todo" }
       ];
     }
     if (s === "revising") {
       return [
         { label: "Gemini revising the storyboard", state: "now" },
-        { label: "Render the revised MP4", state: "todo" },
+        { label: "Fresh voice-over + music + MP4", state: "todo" },
         { label: "Draft ready", state: "todo" }
       ];
     }
     return [
       { label: "Gemini writing the storyboard", state: "now" },
-      { label: "Render 1080×1920 MP4", state: "todo" },
+      { label: "Voice-over + music + 1080×1920 MP4", state: "todo" },
       { label: "Draft ready", state: "todo" }
     ];
   }
@@ -800,6 +848,7 @@
     const seo = p.seo;
     const media = p.media || {};
     if (!seo || !media.thumbnail_url) { return ""; }
+    const pkgAudio = audioInfo(p, p.version);
     const tags = Array.isArray(seo.tags) ? seo.tags : [];
     state.copyRegistry["seo_title"] = String(seo.seo_title || "");
     state.copyRegistry["caption"] = String(seo.caption || "");
@@ -828,7 +877,9 @@
       '<div class="card-head">' +
       '<div><p class="eyebrow">Final package · v' + p.version + '</p><h3 class="card-title">Approved &amp; packaged</h3>' +
       "<p>Saved under <code>videos/" + esc(p.skill_id) + "/…</code> and logged as a row in <code>content_tracker.xlsx</code>.</p></div>" +
-      '<span class="pill pill-green"><span class="dot"></span>Ready to publish</span>' +
+      '<div class="pkg-head-side">' +
+      (pkgAudio && pkgAudio.has_audio ? '<span class="pill pill-red">' + icon("volume") + " " + esc(audioKindLabel(pkgAudio)) + "</span>" : "") +
+      '<span class="pill pill-green"><span class="dot"></span>Ready to publish</span></div>' +
       "</div>" +
       '<div class="package-grid">' +
       '<div class="thumb-wrap">' +
@@ -846,8 +897,9 @@
       "</div>" +
       "</div>" +
       "</div>" +
+      (pkgAudio && pkgAudio.has_audio ? audioStripHtml(pkgAudio) : "") +
       '<div class="download-row">' +
-      '<a class="btn btn-primary btn-sm" href="' + esc(media.video_url || "#") + '&download=1" download>' + icon("download") + '<span class="btn-label">Download .mp4</span></a>' +
+      '<a class="btn btn-primary btn-sm" href="' + esc(media.video_url || "#") + '&download=1" download>' + icon("download") + '<span class="btn-label">' + (pkgAudio && pkgAudio.has_audio ? "Download .mp4 with audio" : "Download .mp4") + "</span></a>" +
       '<a class="btn btn-ghost btn-sm" href="/api/projects/' + p.id + '/media/thumbnail?download=1" download>' + icon("image") + '<span class="btn-label">Download thumbnail</span></a>' +
       (media.tracker_url ? '<a class="btn btn-ghost btn-sm" href="/api/tracker.xlsx" download>' + icon("table") + '<span class="btn-label">content_tracker.xlsx</span></a>' : "") +
       "</div>" +
@@ -862,8 +914,8 @@
     let hint;
     if (canRevise) {
       hint = p.status === "packaged"
-        ? "Sending a note reopens the loop: Gemini revises, renders Draft v" + nextV + ", and your next approval replaces this package."
-        : "Saved with Draft v" + nextV + ". Rendering takes 1–2 minutes.";
+        ? "Sending a note reopens the loop: Gemini revises, RePlace adds fresh voice-over + music and renders Draft v" + nextV + ", and your next approval replaces this package."
+        : "Saved with Draft v" + nextV + ". Video + audio render together in 1–3 minutes.";
     } else if (p.status === "failed") {
       hint = "Retry the failed run before sending feedback.";
     } else {
@@ -871,14 +923,14 @@
     }
     return '<section class="card feedback-card">' +
       '<div class="card-head"><div><p class="eyebrow muted">Feedback loop</p><h3 class="card-title">Not quite right? Ask for a change.</h3>' +
-      "<p>Describe what to fix or sharpen. Gemini rewrites the storyboard, then RePlace renders Draft v" + nextV + " on this PC. Happy with it? Final approve &amp; package it.</p></div></div>" +
+      "<p>Describe what to fix or sharpen. Gemini rewrites the storyboard, then RePlace renders Draft v" + nextV + " with fresh voice-over + music on this PC. Happy with it? Final approve &amp; package it.</p></div></div>" +
       '<form id="feedback-form" novalidate>' +
       '<label class="label" for="feedback-input">Notes for Gemini</label>' +
       '<textarea class="input" id="feedback-input" maxlength="1500" placeholder="e.g. Make the hook punchier, cut scene 3, add a surprising stat in scene 2, keep the ending." data-feedback="1"' + (canRevise ? "" : " disabled") + ">" + esc(state.feedbackDraft) + "</textarea>" +
       '<div class="feedback-actions">' +
       '<span class="hint">' + esc(hint) + "</span>" +
       '<div class="btn-row">' +
-      '<button class="btn btn-ghost" id="revise-btn" type="submit"' + (canRevise ? "" : " disabled") + ">" + icon("refresh") + '<span class="btn-label">Render changes · v' + nextV + "</span></button>" +
+      '<button class="btn btn-ghost" id="revise-btn" type="submit"' + (canRevise ? "" : " disabled") + ">" + icon("refresh") + '<span class="btn-label">Re-render video + audio · v' + nextV + "</span></button>" +
       (canApprove ? '<button class="btn btn-primary" id="approve-btn" type="button" data-action="approve-project">' + icon("check") + '<span class="btn-label">Final approve &amp; package</span></button>' : "") +
       "</div></div>" +
       '<p class="form-error hidden" id="feedback-error" role="alert"></p>' +
@@ -896,6 +948,10 @@
     const scenes = script.scenes;
     const latest = p.version || 0;
     const total = scenes.reduce(function (sum, s) { return sum + (Number(s.duration_seconds) || 0); }, 0);
+    const storyAudio = p.audio && p.audio.has_audio ? p.audio : null;
+    const audioLine = storyAudio
+      ? '<p class="story-audio">' + icon("volume") + "<span>" + esc(audioDetails(storyAudio)) + ". Mixed into the .mp4 as AAC audio — unmute the player to hear it.</span></p>"
+      : "";
     const beats = (script.hook || script.cta) ? '<div class="story-beats">' +
       (script.hook ? '<div class="story-beat"><span class="label">Opening hook</span><p>' + esc(script.hook) + "</p></div>" : "") +
       (script.cta ? '<div class="story-beat"><span class="label">Closing call-to-action</span><p>' + esc(script.cta) + "</p></div>" : "") +
@@ -921,7 +977,7 @@
       '<div><p class="eyebrow muted">Storyboard · Draft v' + latest + '</p><h3 class="card-title">' + esc(script.title || p.title) + "</h3>" +
       "<p>" + scenes.length + " scenes · about " + Math.round(total) + " seconds · 9:16 (1080×1920)</p></div>" +
       '<span class="pill pill-gold">' + icon("film") + " " + scenes.length + " scenes</span>" +
-      "</div>" + beats +
+      "</div>" + audioLine + beats +
       '<div class="scene-list">' + scenesHtml + "</div>" +
       (log ? '<div class="feedback-log"><h4>Feedback history</h4>' + log + "</div>" : "") +
       "</section>";
@@ -942,6 +998,12 @@
       videoSrc = row && row.video_url ? row.video_url : "";
     }
     const active = ui.isActive(p.status);
+    const shownAudio = audioInfo(p, shown);
+    const latestAudio = audioInfo(p, latest);
+    const hasSound = !!(shownAudio && shownAudio.has_audio);
+    const soundPill = latestAudio && latestAudio.has_audio
+      ? '<span class="pill pill-red">' + icon("volume") + " " + esc(audioKindLabel(latestAudio)) + "</span>"
+      : "";
 
     const headHtml =
       '<a class="back-link" href="#/projects">' + icon("arrowLeft") + " All projects</a>" +
@@ -952,12 +1014,13 @@
       '<div class="project-pills">' +
       ui.statusPill(p.status) +
       '<span class="pill pill-slate">v' + latest + "</span>" +
+      soundPill +
       '<span class="pill pill-slate">' + esc(p.language) + "</span>" +
       '<span class="pill pill-slate">' + esc(ui.alertLabel(p.alert_method)) + "</span>" +
       (p.reference_url ? '<a class="pill pill-link" href="' + esc(p.reference_url) + '" target="_blank" rel="noopener noreferrer">' + icon("link") + " Reference page</a>" : "") +
       "</div></div>" +
       '<div class="project-head-actions">' +
-      (p.status === "packaged" && videoSrc ? '<a class="btn btn-primary btn-sm" href="' + esc(videoSrc) + '&download=1" download>' + icon("download") + '<span class="btn-label">Download .mp4</span></a>' : "") +
+      (p.status === "packaged" && videoSrc ? '<a class="btn btn-primary btn-sm" href="' + esc(videoSrc) + '&download=1" download>' + icon("download") + '<span class="btn-label">' + (hasSound ? "Download .mp4 with audio" : "Download .mp4") + '</span></a>' : "") +
       (!active ? '<button class="btn btn-danger btn-sm" type="button" data-action="delete-project">' + icon("trash") + '<span class="btn-label">Delete</span></button>' : "") +
       "</div></div>";
 
@@ -965,25 +1028,27 @@
     let previewNote;
     if (videoSrc) {
       const posterAttr = media.thumbnail_url ? ' poster="' + esc(media.thumbnail_url + "&t=" + Date.now()) + '"' : "";
-      frame = '<video controls playsinline autoplay muted loop preload="metadata"' + posterAttr + ' src="' + esc(videoSrc) + '"></video>';
+      const soundHint = hasSound ? '<span class="sound-hint">' + icon("volume") + " Unmute for sound</span>" : "";
+      frame = '<video controls playsinline autoplay muted loop preload="metadata" title="Preview — unmute to hear the voice-over and music"' + posterAttr + ' src="' + esc(videoSrc) + '"></video>' + soundHint;
+      const soundTail = hasSound ? " Voice-over + music are attached — unmute the player to hear it." : "";
       if (shown !== latest) {
-        previewNote = "You're previewing Draft v" + shown + ". Switch to v" + latest + " to revise or approve the latest cut.";
+        previewNote = "You're previewing Draft v" + shown + ". Switch to v" + latest + " to revise or approve the latest cut." + soundTail;
       } else if (p.status === "packaged") {
-        previewNote = "Approved cut · v" + latest + " · 1080×1920 H.264. The full package sits to the right.";
+        previewNote = "Approved cut · v" + latest + " · 1080×1920 H.264" + (hasSound ? " + AAC audio" : "") + ". The full package sits to the right." + soundTail;
       } else {
-        previewNote = "Draft v" + latest + " · 1080×1920 H.264 rendered on this PC. Watch it, then approve or ask for changes.";
+        previewNote = "Draft v" + latest + " · 1080×1920 H.264" + (hasSound ? " + AAC audio" : "") + " rendered on this PC. Watch it" + (hasSound ? " with sound" : "") + ", then approve or ask for changes." + soundTail;
       }
     } else if (active) {
       frame = '<div class="video-placeholder"><span class="vp-loader" aria-hidden="true"></span>' +
         '<span class="vp-eyebrow">' + esc(ui.projectStatus(p.status).label) + "</span>" +
         '<span class="vp-title">' + esc(progressMeta(p).title) + "</span>" +
-        '<span class="vp-note">RePlace refreshes this page automatically while the pipeline runs.</span></div>';
-      previewNote = "No video yet — the draft preview appears here as soon as rendering finishes.";
+        '<span class="vp-note">RePlace adds voice-over + music and refreshes this page automatically while the pipeline runs.</span></div>';
+      previewNote = "No video yet — the draft preview (with sound) appears here as soon as rendering finishes.";
     } else if (p.status === "failed") {
-      frame = '<div class="video-placeholder"><span class="vp-eyebrow">Pipeline stopped</span><span class="vp-title">No draft yet</span><span class="vp-note">Read the error note and retry — the storyboard will be written again.</span></div>';
+      frame = '<div class="video-placeholder"><span class="vp-eyebrow">Pipeline stopped</span><span class="vp-title">No draft yet</span><span class="vp-note">Read the error note and retry — the storyboard, voice-over and music will be built again.</span></div>';
       previewNote = "The last run stopped before finishing.";
     } else {
-      frame = '<div class="video-placeholder"><span class="vp-eyebrow">Awaiting render</span><span class="vp-title">Your reel will appear here</span><span class="vp-note">1080×1920 · H.264 MP4 · rendered on this PC.</span></div>';
+      frame = '<div class="video-placeholder"><span class="vp-eyebrow">Awaiting render</span><span class="vp-title">Your reel will appear here</span><span class="vp-note">1080×1920 · H.264 + AAC audio · rendered on this PC.</span></div>';
       previewNote = "No draft rendered yet.";
     }
 
@@ -997,6 +1062,7 @@
     const previewCard =
       '<div class="preview-card">' +
       '<div class="video-frame">' + frame + "</div>" +
+      (videoSrc ? audioStripHtml(shownAudio) : "") +
       '<div class="preview-foot">' + chips +
       (videoSrc ? '<a class="btn btn-soft btn-sm" href="' + esc(videoSrc) + '&download=1" download>' + icon("download") + '<span class="btn-label">Download</span></a>' : "") +
       "</div></div>" +
