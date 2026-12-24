@@ -182,6 +182,13 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
             script = json.loads(project["script_json"])
         except ValueError:
             script = None
+    audio = None
+    if project.get("audio_json"):
+        try:
+            parsed_audio = json.loads(project["audio_json"])
+            audio = parsed_audio if isinstance(parsed_audio, dict) else None
+        except ValueError:
+            audio = None
     base = {
         "id": project["id"],
         "skill_id": project["skill_id"],
@@ -197,6 +204,7 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
     }
     if not full:
         base["has_package"] = project["status"] == "packaged"
+        base["has_audio"] = bool(audio and audio.get("has_audio"))
         return base
 
     seo = None
@@ -206,18 +214,26 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
         except ValueError:
             seo = None
     version_rows = db.query_all(
-        "SELECT version, feedback, created_at FROM versions WHERE project_id=? ORDER BY version",
+        "SELECT version, feedback, created_at, audio_json FROM versions WHERE project_id=? ORDER BY version",
         (project["id"],),
     )
     versions = []
     for row in version_rows:
         path, _ = _video_path_for(project, row["version"])
+        row_audio = None
+        if row.get("audio_json"):
+            try:
+                parsed_row_audio = json.loads(row["audio_json"])
+                row_audio = parsed_row_audio if isinstance(parsed_row_audio, dict) else None
+            except ValueError:
+                row_audio = None
         versions.append(
             {
                 "version": row["version"],
                 "feedback": row["feedback"],
                 "created_at": row["created_at"],
                 "video_url": f"/api/projects/{project['id']}/media/video?version={row['version']}" if path else None,
+                "audio": row_audio,
             }
         )
     video_path, _ = _video_path_for(project)
@@ -237,6 +253,7 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
             "reference_url": project.get("reference_url") or "",
             "script": script,
             "seo": seo,
+            "audio": audio,
             "feedback_log": feedback_log if isinstance(feedback_log, list) else [],
             "versions": versions,
             "media": {
