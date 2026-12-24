@@ -2,9 +2,12 @@
 connected Gemini API key. Keys are only ever held server-side (encrypted)."""
 from __future__ import annotations
 
+import base64
+import io
 import json
 import logging
 import re
+import wave
 from typing import Any
 
 import httpx
@@ -81,9 +84,39 @@ _NON_TEXT_MODEL_HINTS = (
     "embedding", "gemma", "antigravity", "deep-research", "nano-banana", "aqa",
 )
 
+# Voice-over is generated per scene with Gemini TTS when the connected key can
+# see a TTS model; audio.py falls back to local speech and music otherwise, so
+# narration never blocks or fails a draft.
+TTS_MODEL_FALLBACKS = (
+    "gemini-3.1-flash-tts-preview",
+    "gemini-3.8-flash-lite-tts",
+    "gemini-3.8-flash-tts",
+    "gemini-2.5-flash-preview-tts",
+    "gemini-2.5-pro-preview-tts",
+)
+TTS_VOICES = (
+    "Kore", "Puck", "Charon", "Fenrir", "Leda", "Orus", "Aoede", "Zephyr",
+    "Callirrhoe", "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba",
+    "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
+    "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi",
+    "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
+)
+
 
 class GeminiError(Exception):
     """User-readable Gemini failure."""
+
+
+class GeminiTTSError(GeminiError):
+    """Gemini text-to-speech failure.
+
+    ``model_miss`` is True when only this TTS model is unusable (retired or
+    zero quota on the key's tier) and another TTS model may still work.
+    """
+
+    def __init__(self, message: str, *, model_miss: bool = False):
+        super().__init__(message)
+        self.model_miss = model_miss
 
 
 # ── Low-level HTTP ──────────────────────────────────────────────────────────
@@ -326,6 +359,201 @@ def verify_api_key(api_key: str) -> str:
     return model
 
 
+# ── Gemini text-to-speech (optional narration voice-over) ───────────────────
+
+def _is_tts_model(name: str) -> bool:
+    lowered = name.lower()
+    return "tts" in lowered and "transcribe" not in lowered
+
+
+def _visible_tts_models(api_key: str) -> list[str]:
+    """TTS models returned by models.list for this key (empty when unavailable)."""
+    found: list[str] = []
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            token = ""
+            for _ in range(5):
+                params: dict[str, Any] = {"pageSize": 1000}
+                if token:
+                    params["pageToken"] = token
+                resp = client.get(
+                    f"{config.gemini_api_base()}/models",
+                    headers=_headers(api_key),
+                    params=params,
+                )
+                if resp.status_code != 200:
+                    return found
+                data = resp.json()
+                for item in data.get("models") or []:
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get("name") or "").rsplit("/", 1)[-1]
+                    methods = item.get("supportedGenerationMethods") or []
+                    if name and _is_tts_model(name) and "generateContent" in methods and name not in found:
+                        found.append(name)
+                token = str(data.get("nextPageToken") or "")
+                if not token:
+                    break
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return found
+    return found
+
+
+def tts_model_candidates(api_key: str, preferred: str | None = None) -> list[str]:
+    """TTS models this key can call, preferred/configured first.
+
+    TTS is an optional layer: when models.list shows no TTS model for the key
+    the audio pipeline falls back to local narration or a music-only bed.
+    """
+    key = _clean_key(api_key)
+    first = (preferred or "").strip() or config.gemini_tts_model()
+    visible = _visible_tts_models(key)
+    if not visible:
+        return []
+    visible_set = set(visible)
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def add(name: str) -> None:
+        clean = (name or "").strip()
+        if clean and clean not in seen and _is_tts_model(clean):
+            seen.add(clean)
+            ordered.append(clean)
+
+    if first in visible_set:
+        add(first)
+    for name in TTS_MODEL_FALLBACKS:
+        if name in visible_set:
+            add(name)
+    for name in visible:
+        add(name)
+    return ordered
+
+
+def _tts_prompt(text: str, language: str) -> str:
+    if language == "Hinglish":
+        style = (
+            "Speak in a warm, natural Hinglish voice - Hindi words in Roman script mixed with everyday English - "
+            "like a friendly Indian short-form video narrator talking straight to the viewer. Keep a lively, clear pace."
+        )
+    else:
+        style = (
+            "Speak in a warm, natural, conversational English voice like a short-form video narrator "
+            "talking straight to the viewer. Keep a lively, clear pace."
+        )
+    return f"{style} Say exactly this line and nothing else:\n{text}"
+
+
+def _pcm_to_wav(pcm: bytes, rate: int, channels: int = 1, sample_width: int = 2) -> bytes:
+    frame = max(1, channels) * sample_width
+    if len(pcm) % frame:
+        pcm = pcm[: len(pcm) - (len(pcm) % frame)]
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as writer:
+        writer.setnchannels(max(1, channels))
+        writer.setsampwidth(sample_width)
+        writer.setframerate(max(8000, rate))
+        writer.writeframes(pcm)
+    return buf.getvalue()
+
+
+def _parse_tts_mime(mime: str) -> tuple[str, int, int, int] | None:
+    lowered = (mime or "").lower().replace(" ", "")
+    rate_match = re.search(r"rate=(\d+)", lowered)
+    channel_match = re.search(r"channels=(\d+)", lowered)
+    rate = int(rate_match.group(1)) if rate_match else 24000
+    channels = int(channel_match.group(1)) if channel_match else 1
+    if "wav" in lowered or "wave" in lowered:
+        return "wav", rate, channels, 2
+    if "l16" in lowered or "pcm" in lowered or "linear16" in lowered:
+        return "pcm", rate, channels, 2
+    return None
+
+
+def synthesize_speech(
+    api_key: str,
+    text: str,
+    language: str = "English",
+    model: str | None = None,
+) -> dict:
+    """Generate one narration clip with Gemini TTS.
+
+    Returns ``{"wav": bytes, "model": model_id, "voice": voice_name, ...}``.
+    Gemini TTS answers with raw 16-bit PCM inside ``inlineData``; it is wrapped
+    into a WAV container here so the rest of the audio pipeline only sees WAV.
+    """
+    key = _clean_key(api_key)
+    line = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not line:
+        raise GeminiTTSError("There is no narration text to speak.")
+    if len(line) > 900:
+        line = line[:900].rsplit(" ", 1)[0]
+    active_model = (model or "").strip() or config.gemini_tts_model()
+    voice = config.gemini_tts_voice()
+    if voice not in TTS_VOICES:
+        voice = "Kore"
+    payload = {
+        "contents": [{"role": "user", "parts": [{"text": _tts_prompt(line, language)}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}},
+            },
+        },
+    }
+    try:
+        with httpx.Client(timeout=90.0) as client:
+            resp = client.post(
+                f"{config.gemini_api_base()}/models/{active_model}:generateContent",
+                headers=_headers(key),
+                json=payload,
+            )
+    except httpx.HTTPError as exc:
+        raise GeminiTTSError("Could not reach Gemini TTS. Check your internet connection.") from exc
+    if resp.status_code != 200:
+        raise GeminiTTSError(
+            _friendly_http_error(resp.status_code, resp.text, active_model),
+            model_miss=_is_retryable_model_miss(resp.status_code, resp.text),
+        )
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise GeminiTTSError("Gemini TTS returned an unreadable response.") from exc
+    candidates = data.get("candidates") or []
+    if not candidates:
+        feedback = data.get("promptFeedback") or {}
+        if feedback.get("blockReason"):
+            raise GeminiTTSError("Gemini blocked this narration (safety filter).")
+        raise GeminiTTSError("Gemini TTS returned no audio.")
+    candidate = candidates[0] if isinstance(candidates[0], dict) else {}
+    parts = (candidate.get("content") or {}).get("parts") or []
+    for part in parts:
+        if not isinstance(part, dict):
+            continue
+        inline = part.get("inlineData") or part.get("inline_data") or {}
+        raw_b64 = inline.get("data")
+        if not raw_b64:
+            continue
+        mime = str(inline.get("mimeType") or inline.get("mime_type") or "audio/l16; rate=24000")
+        parsed = _parse_tts_mime(mime)
+        if not parsed:
+            raise GeminiTTSError("Gemini TTS returned an unsupported audio format.")
+        kind, rate, channels, width = parsed
+        try:
+            audio_bytes = base64.b64decode(raw_b64, validate=False)
+        except Exception as exc:
+            raise GeminiTTSError("Gemini TTS returned unreadable audio data.") from exc
+        if len(audio_bytes) < 512:
+            raise GeminiTTSError("Gemini TTS returned empty audio.")
+        wav_bytes = audio_bytes if kind == "wav" else _pcm_to_wav(audio_bytes, rate, channels, width)
+        if wav_bytes[:4] != b"RIFF":
+            raise GeminiTTSError("Gemini TTS audio could not be packaged as WAV.")
+        return {"wav": wav_bytes, "model": active_model, "voice": voice, "mime": mime, "language": language}
+    if candidate.get("finishReason") == "SAFETY":
+        raise GeminiTTSError("Gemini blocked this narration (safety filter).")
+    raise GeminiTTSError("Gemini TTS returned no audio.")
+
+
 def _generate_json(
     api_key: str,
     system_prompt: str,
@@ -443,7 +671,9 @@ def build_script_system_prompt(skill: dict, language: str) -> str:
         "- Field limits (hard limits): badge <= 26 characters; headline <= 58 characters; "
         "narration <= 190 characters; caption <= 105 characters; visual_cue <= 150 characters.\n"
         "- 'headline' is the big on-screen text for the scene — short, punchy, readable in 2–3 seconds.\n"
-        "- 'narration' is the spoken-style explanation for that scene.\n"
+        "- 'narration' is the spoken-style explanation for that scene. It is read aloud by a voice-over at a natural "
+        "pace, so keep it to about 2–2.5 words per second of that scene's duration (roughly 9–12 words for a 4-second "
+        "scene) and never more than 190 characters.\n"
         "- 'caption' is a condensed subtitle line shown in the lower third.\n"
         "- 'visual_cue' describes the on-screen motion/graphic idea for the editor.\n"
         "- 'badge' is a short uppercase label for the scene (e.g. THE HOOK, STEP 02, EVIDENCE).\n"
