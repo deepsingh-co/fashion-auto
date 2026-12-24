@@ -100,6 +100,24 @@ def gemini_model() -> str:
     return _env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
+def gemini_tts_enabled() -> bool:
+    return _env("REPLACE_GEMINI_TTS", "1") != "0"
+
+
+def gemini_tts_model() -> str:
+    return _env("GEMINI_TTS_MODEL", "gemini-3.1-flash-tts-preview")
+
+
+def gemini_tts_voice() -> str:
+    return _env("GEMINI_TTS_VOICE", "Kore") or "Kore"
+
+
+def audio_cache_dir() -> Path:
+    path = data_dir() / "audio_cache"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def gemini_api_base() -> str:
     return _env("GEMINI_API_BASE", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
 
