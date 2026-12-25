@@ -13,9 +13,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 
 from . import (
+    audio,
     auth,
     config,
     connections,
@@ -29,6 +30,7 @@ from . import (
     security,
     skills,
     store,
+    studio,
     tracker,
 )
 
@@ -57,6 +59,76 @@ class ProjectIn(BaseModel):
     reference_url: str | None = Field(default=None, max_length=2048)
     language: str = "English"
     alert_method: str = "in_app"
+    target_duration: int | None = Field(default=None, ge=15, le=240)
+    voice_name: str | None = Field(default="Kore", max_length=80)
+    voice_accent: str | None = Field(default="en-US", max_length=40)
+    voice_tone: str | None = Field(default="Conversational", max_length=40)
+    voice_engine: str | None = Field(default="auto", max_length=40)
+    speed_shift: float = Field(default=1.0, ge=0.75, le=1.5)
+    include_music: bool = True
+
+
+class SkillIn(BaseModel):
+    id: str = Field(default="", max_length=60)
+    name: str = Field(min_length=2, max_length=80)
+    tagline: str = Field(default="", max_length=160)
+    description: str = Field(default="", max_length=600)
+    aspect_ratio: str = Field(default="9:16", max_length=12)
+    duration_min: int = Field(default=20, ge=5, le=300)
+    duration_max: int = Field(default=60, ge=5, le=300)
+    scenes_min: int = Field(default=4, ge=1, le=16)
+    scenes_max: int = Field(default=8, ge=1, le=16)
+    accent_color: str = Field(default="#DC2626", max_length=16)
+    pacing_rules: str = Field(default="", max_length=600)
+    preview_headline: str = Field(default="", max_length=60)
+    sample_cues: list[str] | str = Field(default_factory=list)
+    prompt_template: str = Field(min_length=12, max_length=20000)
+    save_format: str = Field(default="folder", max_length=12)
+
+
+class SkillUploadIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=120)
+    content: str = Field(min_length=1, max_length=135000)
+
+
+class SkillGitHubIn(BaseModel):
+    repo_url: str = Field(min_length=10, max_length=300)
+    slug: str | None = Field(default=None, max_length=60)
+
+
+class StudioGenerateIn(BaseModel):
+    skill_id: str = Field(min_length=1, max_length=60)
+    title: str = Field(min_length=3, max_length=140)
+    copy_name: str = Field(default="", max_length=60)
+    voice_name: str = Field(default="Kore", max_length=80)
+    voice_accent: str = Field(default="en-US", max_length=40)
+    voice_tone: str = Field(default="Conversational", max_length=40)
+    voice_engine: str = Field(default="auto", max_length=40)
+    speed_shift: float = Field(default=1.0, ge=0.75, le=1.5)
+    target_duration: int = Field(default=30, ge=15, le=240)
+    include_music: bool = True
+    reference_url: str | None = Field(default=None, max_length=2048)
+
+
+class StudioRespeedIn(BaseModel):
+    speed_shift: float = Field(default=1.0, ge=0.75, le=1.5)
+
+
+class StudioRenderIn(BaseModel):
+    alert_method: str = "in_app"
+
+
+class FolderScanIn(BaseModel):
+    folder_path: str = Field(min_length=1, max_length=600)
+
+
+class FolderImportIn(BaseModel):
+    folder_path: str = Field(min_length=1, max_length=600)
+    filename: str = Field(min_length=1, max_length=200)
+
+
+class AttachAudioIn(BaseModel):
+    version: int | None = Field(default=None, ge=1)
 
 
 class FeedbackIn(BaseModel):
@@ -182,13 +254,13 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
             script = json.loads(project["script_json"])
         except ValueError:
             script = None
-    audio = None
+    audio_meta = None
     if project.get("audio_json"):
         try:
             parsed_audio = json.loads(project["audio_json"])
-            audio = parsed_audio if isinstance(parsed_audio, dict) else None
+            audio_meta = parsed_audio if isinstance(parsed_audio, dict) else None
         except ValueError:
-            audio = None
+            audio_meta = None
     base = {
         "id": project["id"],
         "skill_id": project["skill_id"],
@@ -196,6 +268,13 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
         "title": project["title"],
         "language": project["language"],
         "alert_method": project["alert_method"],
+        "target_duration": project.get("target_duration"),
+        "voice_name": project.get("voice_name") or "Kore",
+        "voice_accent": project.get("voice_accent") or "en-US",
+        "voice_tone": project.get("voice_tone") or "Conversational",
+        "voice_engine": project.get("voice_engine") or "auto",
+        "speed_shift": audio.clamp_speed(project.get("speed_shift"), 1.0),
+        "include_music": bool(project.get("include_music", 1)),
         "status": project["status"],
         "version": int(project.get("version") or 0),
         "error": project.get("error"),
@@ -204,7 +283,7 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
     }
     if not full:
         base["has_package"] = project["status"] == "packaged"
-        base["has_audio"] = bool(audio and audio.get("has_audio"))
+        base["has_audio"] = bool(audio_meta and audio_meta.get("has_audio"))
         return base
 
     seo = None
@@ -253,7 +332,7 @@ def _serialize_project(project: dict, *, full: bool = False) -> dict:
             "reference_url": project.get("reference_url") or "",
             "script": script,
             "seo": seo,
-            "audio": audio,
+            "audio": audio_meta,
             "feedback_log": feedback_log if isinstance(feedback_log, list) else [],
             "versions": versions,
             "media": {
@@ -333,6 +412,10 @@ def create_app() -> FastAPI:
             {"detail": str(exc)}, status_code=429, headers={"Retry-After": str(exc.retry_after)}
         )
 
+    @app.exception_handler(studio.StudioError)
+    async def studio_error_handler(request: Request, exc: studio.StudioError):
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
     @app.exception_handler(crypto.CryptoError)
     async def crypto_error_handler(request: Request, exc: crypto.CryptoError):
         log.error("Crypto error on %s", request.url.path)
@@ -379,7 +462,8 @@ def create_app() -> FastAPI:
         preview = skill.get("preview_path")
         if not preview or not Path(preview).is_file():
             raise HTTPException(status_code=404, detail="Preview not found.")
-        return FileResponse(preview, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+        media = "image/jpeg" if str(preview).lower().endswith((".jpg", ".jpeg")) else "image/png"
+        return FileResponse(preview, media_type=media, headers={"Cache-Control": "public, max-age=3600"})
 
     # ── Google login ────────────────────────────────────────────────────────
     @app.get("/api/auth/google/start")
@@ -420,6 +504,7 @@ def create_app() -> FastAPI:
             "user": {"id": user_id, "email": ctx.user["email"], "name": ctx.user["name"]},
             "csrf_token": ctx.csrf_token,
             "gemini": {"configured": bool((store.get_payload(user_id, "gemini") or {}).get("api_key"))},
+            "groq_configured": bool(config.groq_api_key()),
             "alerts": _alerts_payload(user_id),
             "app_base_url": config.app_base_url(),
         }
@@ -459,6 +544,181 @@ def create_app() -> FastAPI:
     def list_skills(ctx: auth.AuthContext = Depends(auth.require_user)):
         return {"skills": [skills.public_skill(s) for s in skills.load_skills()]}
 
+    @app.post("/api/skills", status_code=201)
+    def create_skill(payload: SkillIn, ctx: auth.AuthContext = Depends(writer)):
+        created = skills.save_custom_skill(payload.model_dump(), allow_existing=False)
+        return {"skill": skills.public_skill(created), "skills": [skills.public_skill(s) for s in skills.load_skills()]}
+
+    @app.post("/api/skills/upload", status_code=201)
+    def upload_skill(payload: SkillUploadIn, ctx: auth.AuthContext = Depends(writer)):
+        created = skills.import_custom_skill_file(payload.filename, payload.content)
+        return {"skill": skills.public_skill(created), "skills": [skills.public_skill(s) for s in skills.load_skills()]}
+
+    @app.get("/api/skills/{skill_id}/custom")
+    def get_custom_skill(skill_id: str, ctx: auth.AuthContext = Depends(auth.require_user)):
+        return {"skill": skills.get_custom_skill_editable(skill_id)}
+
+    @app.post("/api/skills/import-github", status_code=201)
+    def import_skill_github(payload: SkillGitHubIn, request: Request, ctx: auth.AuthContext = Depends(writer)):
+        security.check_rate_limit(_client_ip(request), "skill_import", 10, 60)
+        created = skills.import_skill_from_github(payload.repo_url, payload.slug)
+        return {"skill": skills.public_skill(created), "skills": [skills.public_skill(s) for s in skills.load_skills()]}
+
+    @app.post("/api/skills/import-zip", status_code=201)
+    async def import_skill_zip(request: Request, ctx: auth.AuthContext = Depends(writer)):
+        security.check_rate_limit(_client_ip(request), "skill_import", 10, 60)
+        cl = request.headers.get("content-length")
+        if cl:
+            try:
+                if int(cl) > 125 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="ZIP archive exceeds the 120 MB limit.")
+            except ValueError:
+                pass
+        raw = await request.body()
+        filename = unquote(request.headers.get("x-filename") or "custom-skill.zip")
+        slug = unquote(request.headers.get("x-slug") or "") or None
+        created = skills.import_skill_from_zip(filename, raw, slug)
+        return {"skill": skills.public_skill(created), "skills": [skills.public_skill(s) for s in skills.load_skills()]}
+
+    @app.get("/api/skills/{skill_id}/export")
+    def export_skill(skill_id: str, fmt: str = "md", ctx: auth.AuthContext = Depends(auth.require_user)):
+        clean_fmt = "json" if fmt == "json" else "md"
+        filename, media_type, content = skills.export_custom_skill(skill_id, clean_fmt)
+        return Response(
+            content=content,
+            media_type=media_type,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    @app.put("/api/skills/{skill_id}")
+    def update_skill(skill_id: str, payload: SkillIn, ctx: auth.AuthContext = Depends(writer)):
+        data = payload.model_dump()
+        data["id"] = skill_id
+        updated = skills.save_custom_skill(data, allow_existing=True)
+        return {"skill": skills.public_skill(updated), "skills": [skills.public_skill(s) for s in skills.load_skills()]}
+
+    @app.delete("/api/skills/{skill_id}")
+    def remove_skill(skill_id: str, ctx: auth.AuthContext = Depends(writer)):
+        skills.delete_custom_skill(skill_id)
+        return {"ok": True, "skills": [skills.public_skill(s) for s in skills.load_skills()]}
+
+    # ── Streamlined Studio (script + voiceover + SEO + Gemini handoff) ──────
+    @app.get("/api/studio/options")
+    def studio_options(ctx: auth.AuthContext = Depends(auth.require_user)):
+        opts = audio.voice_options()
+        opts["gemini_configured"] = bool(
+            (store.get_payload(ctx.user["id"], "gemini") or {}).get("api_key") or config.gemini_env_api_key()
+        )
+        opts["groq_configured"] = bool(config.groq_api_key())
+        opts["output_watch_dir"] = config.output_watch_dir()
+        return opts
+
+    @app.get("/api/studio/generations")
+    def list_generations(ctx: auth.AuthContext = Depends(auth.require_user)):
+        rows = db.query_all(
+            "SELECT * FROM studio_generations WHERE user_id=? ORDER BY id DESC LIMIT 20",
+            (ctx.user["id"],),
+        )
+        return {"generations": [studio.serialize_generation(r) for r in rows]}
+
+    @app.get("/api/studio/generations/{gen_id}")
+    def get_generation(gen_id: int, ctx: auth.AuthContext = Depends(auth.require_user)):
+        row = db.query_one("SELECT * FROM studio_generations WHERE id=? AND user_id=?", (gen_id, ctx.user["id"]))
+        if not row:
+            raise HTTPException(status_code=404, detail="Generation not found.")
+        return studio.serialize_generation(row)
+
+    @app.post("/api/studio/generate", status_code=201)
+    def studio_generate(payload: StudioGenerateIn, request: Request, ctx: auth.AuthContext = Depends(writer)):
+        security.check_rate_limit(_client_ip(request), "studio_generate", 20, 60)
+        return studio.create_generation(
+            ctx.user["id"],
+            skill_id=payload.skill_id,
+            title=payload.title,
+            copy_name=payload.copy_name,
+            voice_name=payload.voice_name,
+            voice_accent=payload.voice_accent,
+            voice_tone=payload.voice_tone,
+            voice_engine=payload.voice_engine,
+            speed_shift=payload.speed_shift,
+            target_duration=payload.target_duration,
+            include_music=payload.include_music,
+            reference_url=payload.reference_url,
+        )
+
+    @app.post("/api/studio/generations/{gen_id}/respeed")
+    def respeed_generation(gen_id: int, payload: StudioRespeedIn, ctx: auth.AuthContext = Depends(writer)):
+        return studio.respeed_generation(ctx.user["id"], gen_id, payload.speed_shift)
+
+    @app.get("/api/studio/generations/{gen_id}/audio")
+    def generation_audio(gen_id: int, download: int = 0, ctx: auth.AuthContext = Depends(auth.require_user)):
+        row = db.query_one("SELECT * FROM studio_generations WHERE id=? AND user_id=?", (gen_id, ctx.user["id"]))
+        if not row or not row.get("audio_path"):
+            raise HTTPException(status_code=404, detail="Audio file not available.")
+        try:
+            path = security.safe_resolve_under(config.videos_dir(), row["audio_path"])
+        except security.ValidationError:
+            raise HTTPException(status_code=404, detail="Audio file not available.")
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Audio file not available.")
+        filename = f"{projects.slugify(row['title'])}_voiceover.wav" if download else None
+        return FileResponse(path, media_type="audio/wav", filename=filename)
+
+    @app.get("/api/studio/generations/{gen_id}/video")
+    def generation_video(gen_id: int, kind: str = "auto", download: int = 0, ctx: auth.AuthContext = Depends(auth.require_user)):
+        row = db.query_one("SELECT * FROM studio_generations WHERE id=? AND user_id=?", (gen_id, ctx.user["id"]))
+        if not row:
+            raise HTTPException(status_code=404, detail="Generation not found.")
+        rel = None
+        suffix = "video"
+        if kind == "merged" or (kind == "auto" and row.get("merged_video_path")):
+            rel = row.get("merged_video_path")
+            suffix = "with_audio"
+        elif kind == "imported" or (kind == "auto" and row.get("imported_video_path")):
+            rel = row.get("imported_video_path")
+            suffix = "imported"
+        if not rel:
+            raise HTTPException(status_code=404, detail="No video saved for this item yet.")
+        try:
+            path = security.safe_resolve_under(config.videos_dir(), rel)
+        except security.ValidationError:
+            raise HTTPException(status_code=404, detail="Video not found.")
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Video not found.")
+        filename = f"{projects.slugify(row['title'])}_{suffix}.mp4" if download else None
+        return FileResponse(path, media_type="video/mp4", filename=filename)
+
+    @app.post("/api/studio/generations/{gen_id}/render", status_code=201)
+    def render_generation(gen_id: int, payload: StudioRenderIn, ctx: auth.AuthContext = Depends(writer)):
+        project = studio.render_generation_to_project(ctx.user["id"], gen_id, alert_method=payload.alert_method)
+        return _serialize_project(project, full=True)
+
+    @app.post("/api/studio/generations/{gen_id}/import-video")
+    async def import_generation_video(gen_id: int, request: Request, ctx: auth.AuthContext = Depends(writer)):
+        cl = request.headers.get("content-length")
+        if cl:
+            try:
+                if int(cl) > studio.MAX_IMPORT_BYTES:
+                    raise HTTPException(status_code=413, detail="Video file exceeds the 250 MB limit.")
+            except ValueError:
+                pass
+        raw = await request.body()
+        raw_name = unquote(request.headers.get("x-filename") or "gemini_video.mp4")
+        return studio.save_imported_video_bytes(ctx.user["id"], gen_id, raw_name, raw)
+
+    @app.post("/api/studio/generations/{gen_id}/import-from-folder")
+    def import_generation_from_folder(gen_id: int, payload: FolderImportIn, ctx: auth.AuthContext = Depends(writer)):
+        return studio.import_video_from_folder(ctx.user["id"], gen_id, payload.folder_path, payload.filename)
+
+    @app.post("/api/studio/generations/{gen_id}/merge-audio")
+    def merge_generation_audio(gen_id: int, ctx: auth.AuthContext = Depends(writer)):
+        return studio.merge_voiceover_with_imported(ctx.user["id"], gen_id)
+
+    @app.post("/api/output-folder/scan")
+    def scan_output_folder(payload: FolderScanIn, ctx: auth.AuthContext = Depends(writer)):
+        folder = studio.validate_local_watch_folder(payload.folder_path)
+        return {"folder_path": str(folder), "files": studio.list_mp4_files(folder)}
+
     # ── Projects ────────────────────────────────────────────────────────────
     @app.post("/api/projects", status_code=201)
     def create_project(payload: ProjectIn, request: Request, ctx: auth.AuthContext = Depends(writer)):
@@ -487,9 +747,26 @@ def create_app() -> FastAPI:
         now = db.utcnow_iso()
         with db.db() as conn:
             cur = conn.execute(
-                "INSERT INTO projects (user_id, skill_id, title, reference_url, language, alert_method, status, version, feedback_log, created_at, updated_at) "
-                "VALUES (?,?,?,?,?,?,'queued',0,'[]',?,?)",
-                (user_id, skill["id"], title, reference_url, language, payload.alert_method, now, now),
+                "INSERT INTO projects (user_id, skill_id, title, reference_url, language, alert_method, status, version, "
+                "feedback_log, target_duration, voice_name, voice_accent, voice_tone, voice_engine, speed_shift, include_music, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,'queued',0,'[]',?,?,?,?,?,?,?,?,?)",
+                (
+                    user_id,
+                    skill["id"],
+                    title,
+                    reference_url,
+                    language,
+                    payload.alert_method,
+                    payload.target_duration,
+                    (payload.voice_name or "Kore")[:80],
+                    (payload.voice_accent or ("hinglish" if language == "Hinglish" else "en-US"))[:40],
+                    (payload.voice_tone or "Conversational")[:40],
+                    (payload.voice_engine or "auto")[:40],
+                    audio.clamp_speed(payload.speed_shift, 1.0),
+                    1 if payload.include_music else 0,
+                    now,
+                    now,
+                ),
             )
             project_id = int(cur.lastrowid)
         projects.start_draft_generation(project_id)
@@ -562,6 +839,15 @@ def create_app() -> FastAPI:
         row = _owned_project(project_id, ctx.user["id"])
         projects.delete_project(row)
         return {"ok": True}
+
+    @app.post("/api/projects/{project_id}/attach-audio")
+    def attach_project_audio(project_id: int, payload: AttachAudioIn, ctx: auth.AuthContext = Depends(writer)):
+        row = _owned_project(project_id, ctx.user["id"])
+        try:
+            projects.attach_audio_to_version(project_id, payload.version)
+        except projects.PipelineError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return _serialize_project(db.query_one("SELECT * FROM projects WHERE id=?", (row["id"],)), full=True)
 
     @app.get("/api/projects/{project_id}/media/video")
     def project_video(project_id: int, version: int | None = None, download: int = 0, ctx: auth.AuthContext = Depends(auth.require_user)):
