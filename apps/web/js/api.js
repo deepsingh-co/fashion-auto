@@ -77,6 +77,76 @@
     removeGeminiKey: function () { return del("/api/gemini/key"); },
 
     skills: function () { return get("/api/skills"); },
+    createSkill: function (payload) { return post("/api/skills", payload); },
+    uploadSkill: function (filename, content) { return post("/api/skills/upload", { filename: filename, content: content }); },
+    importSkillGithub: function (repoUrl, slug) { return post("/api/skills/import-github", { repo_url: repoUrl, slug: slug || null }); },
+    importSkillZip: async function (file, slug) {
+      const headers = {
+        Accept: "application/json",
+        "Content-Type": file.type || "application/zip",
+        "X-Filename": encodeURIComponent(file.name || "custom-skill.zip")
+      };
+      if (slug) { headers["X-Slug"] = encodeURIComponent(slug); }
+      if (csrfToken) { headers["X-CSRF-Token"] = csrfToken; }
+      let resp;
+      try {
+        resp = await fetch("/api/skills/import-zip", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: headers,
+          body: file,
+          cache: "no-store"
+        });
+      } catch (err) {
+        throw new ApiError(0, "Could not reach the local RePlace server.");
+      }
+      let data = null;
+      try { data = await resp.json(); } catch (err) { data = null; }
+      if (!resp.ok) {
+        throw new ApiError(resp.status, (data && data.detail) || "Could not import the .zip skill archive.");
+      }
+      return data;
+    },
+    customSkill: function (id) { return get("/api/skills/" + encodeURIComponent(id) + "/custom"); },
+    updateSkill: function (id, payload) { return put("/api/skills/" + encodeURIComponent(id), payload); },
+    deleteSkill: function (id) { return del("/api/skills/" + encodeURIComponent(id)); },
+
+    studioOptions: function () { return get("/api/studio/options"); },
+    studioGenerations: function () { return get("/api/studio/generations"); },
+    studioGenerate: function (payload) { return post("/api/studio/generate", payload); },
+    respeedGeneration: function (id, speedShift) { return post("/api/studio/generations/" + encodeURIComponent(id) + "/respeed", { speed_shift: speedShift }); },
+    renderGeneration: function (id, alertMethod) { return post("/api/studio/generations/" + encodeURIComponent(id) + "/render", { alert_method: alertMethod || "in_app" }); },
+    importGenerationFromFolder: function (id, folderPath, filename) {
+      return post("/api/studio/generations/" + encodeURIComponent(id) + "/import-from-folder", { folder_path: folderPath, filename: filename });
+    },
+    mergeGenerationAudio: function (id) { return post("/api/studio/generations/" + encodeURIComponent(id) + "/merge-audio", {}); },
+    scanOutputFolder: function (folderPath) { return post("/api/output-folder/scan", { folder_path: folderPath }); },
+    uploadGenerationVideo: async function (id, file) {
+      const headers = {
+        Accept: "application/json",
+        "Content-Type": file.type || "video/mp4",
+        "X-Filename": encodeURIComponent(file.name || "gemini_video.mp4")
+      };
+      if (csrfToken) { headers["X-CSRF-Token"] = csrfToken; }
+      let resp;
+      try {
+        resp = await fetch("/api/studio/generations/" + encodeURIComponent(id) + "/import-video", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: headers,
+          body: file,
+          cache: "no-store"
+        });
+      } catch (err) {
+        throw new ApiError(0, "Could not reach the local RePlace server. Make sure it is still running.");
+      }
+      let data = null;
+      try { data = await resp.json(); } catch (err) { data = null; }
+      if (!resp.ok) {
+        throw new ApiError(resp.status, (data && data.detail) || "Could not import the video file.");
+      }
+      return data;
+    },
 
     projects: function () { return get("/api/projects"); },
     project: function (id) { return get("/api/projects/" + encodeURIComponent(id)); },
@@ -84,6 +154,7 @@
     reviseProject: function (id, feedback) { return post("/api/projects/" + encodeURIComponent(id) + "/revise", { feedback: feedback }); },
     approveProject: function (id) { return post("/api/projects/" + encodeURIComponent(id) + "/approve", {}); },
     retryProject: function (id) { return post("/api/projects/" + encodeURIComponent(id) + "/retry", {}); },
+    attachProjectAudio: function (id, version) { return post("/api/projects/" + encodeURIComponent(id) + "/attach-audio", { version: version || null }); },
     deleteProject: function (id) { return del("/api/projects/" + encodeURIComponent(id)); },
 
     connections: function () { return get("/api/connections"); },
