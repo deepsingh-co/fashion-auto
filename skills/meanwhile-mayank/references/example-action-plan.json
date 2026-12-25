@@ -1,0 +1,376 @@
+{
+ "ratio": "9:16",
+ "fps": 30,
+ "images": "images",
+ "voice": null,
+ "music": {
+  "on": true,
+  "mood": "tense"
+ },
+ "sfx": {
+  "on": true,
+  "level_db": -13
+ },
+ "look": {
+  "font": "anton",
+  "text": "#FFF4E2",
+  "glow": "#FFB65C",
+  "accents": {
+   "a": [
+    "#FFE3A1",
+    "#F2A23A"
+   ],
+   "b": [
+    "#FF9AA8",
+    "#E2304F"
+   ],
+   "c": [
+    "#BDF3FF",
+    "#46BDF0"
+   ]
+  },
+  "grade": {
+   "contrast": 1.07,
+   "saturation": 1.06,
+   "warmth": 0.035,
+   "vignette": 0.36,
+   "grain": 0.02,
+   "bloom": 0.12
+  }
+ },
+ "shots": [
+  {
+   "dur": 4.0,
+   "bg": {
+    "image": "01"
+   },
+   "focus": "in",
+   "camera": {
+    "zoom": [
+     1.0,
+     1.09
+    ],
+    "pan": [
+     0,
+     0,
+     -0.015,
+     -0.01
+    ]
+   },
+   "particles": {
+    "kind": "dust",
+    "n": 35,
+    "color": "#FFE7B8"
+   },
+   "layers": [
+    {
+     "image": "02",
+     "x": 0.5,
+     "y": 0.84,
+     "h": 0.42,
+     "anchor": "bottom",
+     "match": 0.35,
+     "contact": {
+      "w": 0.85,
+      "opacity": 0.55
+     },
+     "parallax": 1.05,
+     "breathe": {
+      "amp": 0.012,
+      "period": 2.6,
+      "pivot_v": 0.78
+     },
+     "bones": [
+      {
+       "pivot": [
+        0.36,
+        0.8
+       ],
+       "region": "above",
+       "soft": 0.08,
+       "angle": [
+        [
+         0,
+         -2
+        ],
+        [
+         2.3,
+         -2
+        ],
+        [
+         3.2,
+         9,
+         "out"
+        ]
+       ],
+       "sway": [
+        0.6,
+        0.3
+       ]
+      },
+      {
+       "pivot": [
+        0.33,
+        0.31
+       ],
+       "region": "above",
+       "soft": 0.05,
+       "angle": [
+        [
+         0,
+         -5
+        ],
+        [
+         2.4,
+         -5
+        ],
+        [
+         3.3,
+         16,
+         "out"
+        ]
+       ]
+      }
+     ],
+     "swap": {
+      "image": "03",
+      "at": 2.3,
+      "dur": 0.3
+     }
+    },
+    {
+     "image": "04",
+     "w": 0.62,
+     "parallax": 1.18,
+     "blur": 0.002,
+     "keys": [
+      {
+       "t": 0,
+       "x": 1.45,
+       "y": 0.47,
+       "rot": -8
+      },
+      {
+       "t": 0.75,
+       "x": 0.82,
+       "y": 0.42,
+       "rot": 2,
+       "ease": "out"
+      },
+      {
+       "t": 2.35,
+       "x": 0.84,
+       "y": 0.43,
+       "rot": 0
+      },
+      {
+       "t": 2.9,
+       "x": 1.5,
+       "y": 0.5,
+       "rot": -10,
+       "ease": "in"
+      }
+     ],
+     "bones": [
+      {
+       "pivot": [
+        0.45,
+        0.62
+       ],
+       "region": "left",
+       "soft": 0.1,
+       "wiggle": [
+        10,
+        2.3,
+        0.85,
+        2.3
+       ]
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "name": "swish",
+     "at": 0.15,
+     "gain": 0.5
+    },
+    {
+     "name": "swish",
+     "at": 2.4,
+     "gain": 0.35
+    }
+   ],
+   "text": [
+    {
+     "t": "NAAK SE KHOON?",
+     "cue": 0.25
+    },
+    {
+     "t": "SAR PEECHE? GALAT",
+     "cue": 1.1,
+     "style": "b"
+    },
+    {
+     "t": "AAGE JHUKEIN",
+     "cue": 2.5,
+     "new": true
+    },
+    {
+     "t": "NAAK DABAYEIN",
+     "cue": 3.0,
+     "style": "a"
+    }
+   ]
+  },
+  {
+   "dur": 3.0,
+   "transition": "zoom_blur",
+   "bg": {
+    "image": "05",
+    "crop": [
+     0.47,
+     0,
+     0.8,
+     1
+    ]
+   },
+   "camera": {
+    "zoom": [
+     1.06,
+     1.22
+    ],
+    "pan": [
+     0,
+     0,
+     -0.075,
+     0.015
+    ]
+   },
+   "particles": {
+    "kind": "bokeh",
+    "n": 10,
+    "color": "#FFD0C8",
+    "opacity": 0.6
+   },
+   "widgets": [
+    {
+     "type": "drip",
+     "x": 0.862,
+     "y": 0.478,
+     "size": 0.011,
+     "fall": 0.09,
+     "drops": 2,
+     "dur": 2.3,
+     "at": 0.25
+    },
+    {
+     "type": "ring",
+     "x": 0.8,
+     "y": 0.435,
+     "r": 0.055,
+     "at": 0.7,
+     "color": "#FFFFFF"
+    },
+    {
+     "type": "label",
+     "text": "AAGE KA HISSA",
+     "x": 0.58,
+     "y": 0.33,
+     "to": [
+      0.785,
+      0.425
+     ],
+     "size": 0.024,
+     "at": 1.0
+    }
+   ],
+   "text": [
+    {
+     "t": "9 MEIN SE 10",
+     "cue": 0.2
+    },
+    {
+     "t": "AAGE SE KHOON",
+     "cue": 0.9,
+     "style": "b"
+    }
+   ]
+  },
+  {
+   "dur": 3.0,
+   "transition": "whip_left",
+   "bg": {
+    "board": {
+     "colors": [
+      "#2a1705",
+      "#b9811a",
+      "#e4b440"
+     ],
+     "texture": "lines",
+     "light": [
+      0.55,
+      0.45
+     ]
+    }
+   },
+   "camera": {
+    "zoom": [
+     1.0,
+     1.06
+    ]
+   },
+   "particles": {
+    "kind": "dust",
+    "n": 25,
+    "color": "#FFF0C8"
+   },
+   "layers": [
+    {
+     "image": "06",
+     "x": 0.3,
+     "y": 0.7,
+     "w": 0.4,
+     "in": "drop",
+     "at": 0.15,
+     "rot": -8,
+     "shadow": true
+    }
+   ],
+   "widgets": [
+    {
+     "type": "clock",
+     "x": 0.68,
+     "y": 0.52,
+     "r": 0.24,
+     "time": "8:00",
+     "minutes": 10,
+     "at": 0.55,
+     "dur": 1.7,
+     "color": "#C8102E"
+    },
+    {
+     "type": "draw",
+     "shape": "tick",
+     "x": 0.7,
+     "y": 0.84,
+     "size": 0.2,
+     "at": 2.0,
+     "dur": 0.5,
+     "color": "#B3121B"
+    }
+   ],
+   "text": [
+    {
+     "t": "10 MINUTE",
+     "cue": 0.2
+    },
+    {
+     "t": "LAGATAAR DABAYEIN",
+     "cue": 0.8,
+     "style": "a"
+    }
+   ]
+  }
+ ]
+}
