@@ -65,7 +65,41 @@ CREATE TABLE IF NOT EXISTS projects (
     seo_json TEXT,
     package_path TEXT,
     audio_json TEXT,
+    target_duration INTEGER,
+    voice_name TEXT,
+    voice_accent TEXT,
+    voice_tone TEXT,
+    voice_engine TEXT,
+    speed_shift REAL NOT NULL DEFAULT 1.0,
+    include_music INTEGER NOT NULL DEFAULT 1,
     error TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS studio_generations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    skill_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    language TEXT NOT NULL,
+    voice_name TEXT,
+    voice_accent TEXT,
+    voice_tone TEXT,
+    voice_engine TEXT,
+    speed_shift REAL NOT NULL DEFAULT 1.0,
+    include_music INTEGER NOT NULL DEFAULT 1,
+    target_duration INTEGER NOT NULL,
+    script_json TEXT NOT NULL,
+    seo_json TEXT NOT NULL,
+    gemini_prompt TEXT NOT NULL,
+    audio_path TEXT,
+    audio_json TEXT,
+    imported_video_path TEXT,
+    imported_video_name TEXT,
+    imported_has_audio INTEGER,
+    merged_video_path TEXT,
+    project_id INTEGER,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -139,6 +173,7 @@ CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_versions_project ON versions(project_id, version);
 CREATE INDEX IF NOT EXISTS idx_queue_due ON publish_queue(status, scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read);
+CREATE INDEX IF NOT EXISTS idx_studio_gen_user ON studio_generations(user_id, created_at);
 """
 
 
@@ -181,7 +216,20 @@ def init_db() -> None:
 def _migrate(conn: sqlite3.Connection) -> None:
     """Idempotent additive migrations for databases created by older builds."""
     additions = {
-        "projects": {"audio_json": "TEXT"},
+        "projects": {
+            "audio_json": "TEXT",
+            "target_duration": "INTEGER",
+            "voice_name": "TEXT",
+            "voice_accent": "TEXT",
+            "voice_tone": "TEXT",
+            "voice_engine": "TEXT",
+            "speed_shift": "REAL NOT NULL DEFAULT 1.0",
+            "include_music": "INTEGER NOT NULL DEFAULT 1",
+        },
+        "studio_generations": {
+            "voice_engine": "TEXT",
+            "speed_shift": "REAL NOT NULL DEFAULT 1.0",
+        },
         "versions": {"audio_json": "TEXT"},
     }
     for table, columns in additions.items():
