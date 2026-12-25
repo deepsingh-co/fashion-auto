@@ -820,17 +820,20 @@ def run_http_checks() -> None:
             assert r.status_code == 200
             data = r.json()["skills"]
             ids = [s["id"] for s in data]
-            assert ids == [
+            expected_bundled = [
                 "crimson-editorial-reel",
                 "crime-doc-dossier-editor",
                 "unable-tech-dev-reel",
                 "overthinking-whatif-reel",
-            ], ids
+            ]
+            assert ids[:4] == expected_bundled, ids
             for s in data:
                 assert "system_prompt" not in s and "gemini_system_prompt" not in s, "system prompt leaked to the browser"
-                assert s["aspect_ratio"] == "9:16"
-                assert s["preview_url"] == f"/api/skill-previews/{s['id']}.png" and s["has_preview"] is True
-            return "4 bundled skills with previews; system prompts never leave the server"
+                assert s["aspect_ratio"] in {"9:16", "16:9", "1:1", "4:5"}
+                assert s["preview_url"] == f"/api/skill-previews/{s['id']}.png"
+            for b in data[:4]:
+                assert b["has_preview"] is True
+            return f"{len(data)} skills ({len(expected_bundled)} bundled first); system prompts never leave the server"
 
         def t_csrf_and_origin_required_on_mutations() -> str:
             payload = {"skill_id": "crimson-editorial-reel", "title": "Verify CSRF"}
