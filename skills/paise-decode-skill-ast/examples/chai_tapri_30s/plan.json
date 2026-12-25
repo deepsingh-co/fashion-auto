@@ -1,0 +1,493 @@
+{
+ "aspect": "9:16",
+ "title": "Tapri ki chai: ₹10 mein kitna bachta hai (demo, no voice)",
+ "bpm": 112,
+ "hud": {
+  "label": "HAATH MEIN",
+  "prefix": "₹",
+  "from": 0.6,
+  "to": 25.45,
+  "keys": [
+   [
+    0.6,
+    10
+   ],
+   [
+    4.25,
+    6
+   ],
+   [
+    4.85,
+    4
+   ],
+   [
+    5.45,
+    3
+   ],
+   [
+    6.9,
+    2
+   ],
+   [
+    16.3,
+    1200
+   ],
+   [
+    22.9,
+    36000
+   ]
+  ]
+ },
+ "scenes": [
+  {
+   "surface": "canvas",
+   "dur": 9.0,
+   "items": [
+    {
+     "type": "headline",
+     "space": "screen",
+     "anchor": "tl",
+     "dy": 300,
+     "at": 0.15,
+     "out": 3.1,
+     "size": 76,
+     "text": "₹10 ki [cutting] chai."
+    },
+    {
+     "type": "cup",
+     "x": 540,
+     "y": 960,
+     "at": 0.45,
+     "enter": "drop",
+     "dur": 0.6,
+     "size": 300,
+     "label": "CHAI",
+     "seed": 2
+    },
+    {
+     "type": "card",
+     "x": 1560,
+     "y": 960,
+     "at": 1.5,
+     "w": 640,
+     "h": 210,
+     "title": "Ek glass",
+     "icon": "sparkle",
+     "sub": "₹10 mein bikta hai",
+     "seed": 3
+    },
+    {
+     "type": "headline",
+     "space": "screen",
+     "anchor": "tl",
+     "dy": 300,
+     "at": 3.5,
+     "out": 8.95,
+     "size": 72,
+     "maxW": 760,
+     "text": "Par ₹10 mein [kharcha] kitna?"
+    },
+    {
+     "type": "mascot",
+     "x": 230,
+     "y": 2700,
+     "at": 3.95,
+     "enter": "drop",
+     "dur": 0.6,
+     "size": 120,
+     "color": "#7FA8EE",
+     "mood": "greedy",
+     "acc": "glasses",
+     "label": "DOODH ₹4",
+     "seed": 4
+    },
+    {
+     "type": "mascot",
+     "x": 540,
+     "y": 2580,
+     "at": 4.55,
+     "enter": "drop",
+     "dur": 0.6,
+     "size": 120,
+     "color": "#9A6A45",
+     "mood": "angry",
+     "acc": "antenna",
+     "label": "PATTI ₹2",
+     "seed": 5
+    },
+    {
+     "type": "mascot",
+     "x": 850,
+     "y": 2700,
+     "at": 5.15,
+     "enter": "drop",
+     "dur": 0.6,
+     "size": 120,
+     "color": "#F2862F",
+     "mood": "shock",
+     "acc": "ears",
+     "label": "GAS ₹1",
+     "seed": 6
+    },
+    {
+     "type": "card",
+     "x": 1640,
+     "y": 2640,
+     "at": 6.4,
+     "w": 600,
+     "h": 210,
+     "title": "Cup + dhulai",
+     "icon": "bolt",
+     "sub": "₹1 aur gaya",
+     "tag": {
+      "text": "KHARCHA",
+      "at": 6.85,
+      "color": "red"
+     },
+     "seed": 7
+    },
+    {
+     "type": "coins",
+     "x": 1640,
+     "y": 3500,
+     "at": 7.9,
+     "n": 2,
+     "r": 80,
+     "gap": 0.18,
+     "label": "BACHA ₹2"
+    }
+   ],
+   "autocam": true
+  },
+  {
+   "surface": "board",
+   "color": "indigo",
+   "dur": 3.2,
+   "in": "cut",
+   "impact": true,
+   "flash": true,
+   "cam": [
+    [
+     0,
+     540,
+     960,
+     1.0
+    ],
+    [
+     3.2,
+     540,
+     960,
+     1.05
+    ]
+   ],
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 690,
+     "at": 0.05,
+     "text": "10 mein se —"
+    },
+    {
+     "type": "statement",
+     "x": 540,
+     "y": 930,
+     "at": 0.25,
+     "per": 0.17,
+     "size": 150,
+     "text": "HAATH MEIN SIRF *₹2.*",
+     "line2": "EK GLASS PE.",
+     "size2": 66
+    }
+   ],
+   "subs": [
+    {
+     "at": 1.4,
+     "text": "baaki sab kharcha kha gaya"
+    }
+   ]
+  },
+  {
+   "surface": "canvas",
+   "dur": 5.2,
+   "in": "whip",
+   "dir": "left",
+   "inDur": 0.35,
+   "items": [
+    {
+     "type": "headline",
+     "space": "screen",
+     "anchor": "tl",
+     "dy": 300,
+     "at": 0.3,
+     "size": 72,
+     "maxW": 760,
+     "text": "Par tapri pe [line] lagti hai."
+    },
+    {
+     "type": "card",
+     "x": 1560,
+     "y": 1100,
+     "at": 2.5,
+     "w": 640,
+     "h": 210,
+     "title": "Roz 600 glass",
+     "icon": "sparkle",
+     "sub": "subah 6 se raat 10",
+     "tag": {
+      "text": "BUSY",
+      "at": 2.95,
+      "color": "orange"
+     },
+     "seed": 8
+    },
+    {
+     "type": "person",
+     "x": 150,
+     "y": 1260,
+     "at": 0.7,
+     "enter": "drop",
+     "dur": 0.5,
+     "size": 80,
+     "seed": 0
+    },
+    {
+     "type": "person",
+     "x": 306,
+     "y": 1260,
+     "at": 0.85,
+     "enter": "drop",
+     "dur": 0.5,
+     "size": 80,
+     "seed": 1
+    },
+    {
+     "type": "person",
+     "x": 462,
+     "y": 1260,
+     "at": 1.0,
+     "enter": "drop",
+     "dur": 0.5,
+     "size": 80,
+     "seed": 2
+    },
+    {
+     "type": "person",
+     "x": 618,
+     "y": 1260,
+     "at": 1.15,
+     "enter": "drop",
+     "dur": 0.5,
+     "size": 80,
+     "seed": 3
+    },
+    {
+     "type": "person",
+     "x": 774,
+     "y": 1260,
+     "at": 1.3,
+     "enter": "drop",
+     "dur": 0.5,
+     "size": 80,
+     "seed": 4,
+     "mood": "happy"
+    },
+    {
+     "type": "person",
+     "x": 930,
+     "y": 1260,
+     "at": 1.45,
+     "enter": "drop",
+     "dur": 0.5,
+     "size": 80,
+     "seed": 5
+    },
+    {
+     "type": "coins",
+     "x": 1560,
+     "y": 2050,
+     "at": 3.85,
+     "n": 8,
+     "r": 78,
+     "gap": 0.11,
+     "label": "₹2 × 600"
+    }
+   ],
+   "autocam": true,
+   "autoZoom": 1.0
+  },
+  {
+   "surface": "board",
+   "color": "green",
+   "dur": 3.2,
+   "in": "zoom",
+   "inDur": 0.3,
+   "impact": true,
+   "cam": [
+    [
+     0,
+     540,
+     960,
+     1.0
+    ],
+    [
+     3.2,
+     540,
+     960,
+     1.04
+    ]
+   ],
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 700,
+     "at": 0.1,
+     "text": "600 glass × ₹2 ="
+    },
+    {
+     "type": "number",
+     "x": 540,
+     "y": 930,
+     "at": 0.3,
+     "value": 1200,
+     "unit": "/DIN",
+     "size": 230,
+     "count": 0.8
+    },
+    {
+     "type": "stamp",
+     "x": 700,
+     "y": 1180,
+     "at": 1.5,
+     "text": "ROZ KA",
+     "color": "yellow",
+     "fill": true,
+     "size": 50,
+     "rot": -7
+    }
+   ],
+   "subs": [
+    {
+     "at": 1.9,
+     "text": "sirf ek tapri se"
+    }
+   ]
+  },
+  {
+   "surface": "canvas",
+   "dur": 5.0,
+   "in": "whip",
+   "dir": "right",
+   "inDur": 0.35,
+   "items": [
+    {
+     "type": "headline",
+     "space": "screen",
+     "anchor": "tl",
+     "dy": 300,
+     "at": 0.2,
+     "size": 72,
+     "maxW": 760,
+     "text": "Aur [mahine] ka hisaab?",
+     "out": 2.3
+    },
+    {
+     "type": "math",
+     "x": 540,
+     "y": 1080,
+     "at": 0.6,
+     "w": 820,
+     "title": "Mahine ka hisaab",
+     "stagger": 0.45,
+     "rows": [
+      {
+       "k": "Roz ka bacha",
+       "v": 1200
+      },
+      {
+       "k": "Din",
+       "v": 30,
+       "show": "× #"
+      }
+     ],
+     "resultLabel": "Mahina",
+     "resultValue": 36000
+    },
+    {
+     "type": "mascot",
+     "x": 1560,
+     "y": 1900,
+     "at": 3.0,
+     "enter": "drop",
+     "dur": 0.6,
+     "size": 130,
+     "color": "#2FB36A",
+     "mood": "happy",
+     "acc": "crown",
+     "label": "TAPRI",
+     "seed": 9
+    },
+    {
+     "type": "stamp",
+     "x": 1840,
+     "y": 1640,
+     "at": 3.65,
+     "text": "₹36,000",
+     "color": "red",
+     "size": 48,
+     "rot": 8
+    }
+   ],
+   "autocam": true
+  },
+  {
+   "surface": "board",
+   "color": "indigo",
+   "dur": 4.4,
+   "in": "cut",
+   "impact": true,
+   "flash": true,
+   "cam": [
+    [
+     0,
+     540,
+     960,
+     1.0
+    ],
+    [
+     4.4,
+     540,
+     960,
+     1.06
+    ]
+   ],
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 690,
+     "at": 0.05,
+     "text": "to samjhe?"
+    },
+    {
+     "type": "statement",
+     "x": 540,
+     "y": 960,
+     "at": 0.3,
+     "per": 0.2,
+     "size": 132,
+     "text": "CHAI NAHI, *VOLUME* BIKTA HAI.",
+     "line2": "₹2 × 600 × 30",
+     "size2": 64
+    }
+   ],
+   "subs": [
+    {
+     "at": 1.8,
+     "text": "har glass mein sirf ₹2"
+    }
+   ]
+  }
+ ]
+}

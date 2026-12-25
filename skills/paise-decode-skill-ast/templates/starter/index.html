@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=__W__, height=__H__">
+<!-- Money-explainer reel (skill: paisa-decode-reels). The whole picture is drawn by
+     assets/pd_engine.js from assets/scene.js (window.SCENE). Edit plan.json and rebuild, never the engine. -->
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter.ttf") format("truetype"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Archivo"; src: url("assets/fonts/Archivo.ttf") format("truetype"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block; }
+@font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-500.ttf") format("truetype"); font-weight: 500 600; font-display: block; }
+@font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-700.ttf") format("truetype"); font-weight: 700 800; font-display: block; }
+@font-face { font-family: "GeistMono"; src: url("assets/fonts/GeistMono.ttf") format("truetype"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Kalam"; src: url("assets/fonts/Kalam-700.ttf") format("truetype"); font-weight: 400 900; font-display: block; }
+@font-face { font-family: "InstrumentSerif"; src: url("assets/fonts/InstrumentSerif.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: __W__px; height: __H__px; overflow: hidden; background: #F1EBE6; }
+#root { position: relative; width: __W__px; height: __H__px; overflow: hidden; background: #F1EBE6; }
+#stage { position: absolute; inset: 0; width: __W__px; height: __H__px; }
+.fw { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DUR__" data-width="__W__" data-height="__H__">
+  <canvas id="stage" class="clip" data-start="0" data-duration="__DUR__" data-track-index="1" width="__W__" height="__H__"></canvas>
+  <span class="fw" style="font:900 40px Inter">Aa₹</span><span class="fw" style="font:900 40px Archivo;font-stretch:125%">Aa</span><span class="fw" style="font:600 40px Poppins">Aa</span><span class="fw" style="font:600 40px GeistMono">Aa</span><span class="fw" style="font:400 40px InstrumentSerif">Aa</span><span class="fw" style="font:700 40px Kalam">Aa</span>
+  <!--AUDIO-->
+</div>
+<script src="assets/scene.js"></script>
+<script type="importmap">{ "imports": { "three": "./assets/three/three.module.min.js" } }</script>
+<!--3D--><script type="module" src="assets/pd3d.js"></script><!--/3D-->
+<script src="assets/pd_engine.js"></script>
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: __DUR__ });
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

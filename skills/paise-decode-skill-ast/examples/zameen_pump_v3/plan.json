@@ -1,0 +1,445 @@
+{
+ "aspect": "9:16",
+ "title": "Papa ki zameen: pump ya bikri? (v3 example, no voice)",
+ "bpm": 112,
+ "scenes": [
+  {
+   "surface": "diorama3d",
+   "dur": 7.0,
+   "cam3d": [
+    [
+     0,
+     -2,
+     -4,
+     48
+    ],
+    [
+     1.9,
+     -1.5,
+     -3,
+     46
+    ],
+    [
+     2.6,
+     1,
+     4,
+     36
+    ],
+    [
+     3.1,
+     2,
+     6,
+     28
+    ],
+    [
+     4.6,
+     2,
+     5.5,
+     25
+    ],
+    [
+     7.0,
+     2,
+     5.5,
+     23
+    ]
+   ],
+   "world": {
+    "ground": {
+     "w": 66,
+     "d": 46
+    },
+    "road": {
+     "z": -6,
+     "w": 5.2
+    },
+    "grass": [
+     {
+      "x": -19,
+      "z": 7,
+      "w": 16,
+      "d": 12
+     },
+     {
+      "x": 21,
+      "z": -16,
+      "w": 14,
+      "d": 9
+     },
+     {
+      "x": -20,
+      "z": -17,
+      "w": 14,
+      "d": 8
+     },
+     {
+      "x": 0,
+      "z": 17,
+      "w": 26,
+      "d": 6
+     }
+    ],
+    "fields": [
+     {
+      "x": 20,
+      "z": 7,
+      "w": 12,
+      "d": 10
+     }
+    ],
+    "plots": [
+     {
+      "x": 2,
+      "z": 6,
+      "w": 14,
+      "d": 10,
+      "at": 0.6
+     }
+    ],
+    "trees": [
+     [
+      -12,
+      -12
+     ],
+     [
+      -16,
+      -11
+     ],
+     [
+      10,
+      -12
+     ],
+     [
+      6,
+      -13
+     ],
+     [
+      -25,
+      3
+     ],
+     [
+      -14,
+      13
+     ],
+     [
+      27,
+      1
+     ],
+     [
+      12,
+      15
+     ],
+     [
+      -6,
+      15
+     ],
+     [
+      26,
+      -12
+     ]
+    ],
+    "buildings": [
+     {
+      "kind": "pump",
+      "x": 2,
+      "z": 6.5,
+      "at": 3.4,
+      "dur": 1.5
+     },
+     {
+      "kind": "shop",
+      "x": -15,
+      "z": -15
+     },
+     {
+      "kind": "pandal",
+      "x": 15,
+      "z": -15
+     },
+     {
+      "kind": "house",
+      "x": -22,
+      "z": 10
+     }
+    ],
+    "cars": [
+     {
+      "lane": 1,
+      "color": "#3A7BD5",
+      "speed": 7,
+      "x0": -14
+     },
+     {
+      "lane": -1,
+      "color": "#2B2530",
+      "speed": 5,
+      "x0": 6
+     },
+     {
+      "lane": -1,
+      "kind": "truck",
+      "speed": 4,
+      "x0": -24
+     },
+     {
+      "lane": 1,
+      "color": "#E8E3DA",
+      "speed": 8,
+      "x0": 18
+     }
+    ],
+    "signs": [
+     {
+      "x": -6,
+      "z": 9,
+      "line1": "PAPA KI ZAMEEN",
+      "line2": "1 BIGHA",
+      "at": 1.0
+     }
+    ]
+   },
+   "items": [
+    {
+     "type": "statuspill",
+     "anchor3d": [
+      2,
+      0.3,
+      12.2
+     ],
+     "at": 1.5,
+     "out": 3.2,
+     "text": "KHAALI ZAMEEN",
+     "dot": "#F26B21"
+    },
+    {
+     "type": "statuspill",
+     "anchor3d": [
+      2,
+      4.4,
+      4
+     ],
+     "dy": -40,
+     "at": 5.0,
+     "text": "AB YAHAN PUMP",
+     "dot": "#2FB36A"
+    }
+   ]
+  },
+  {
+   "surface": "night_bokeh",
+   "moon": true,
+   "seed": 4,
+   "dur": 4.6,
+   "in": "cut",
+   "items": [
+    {
+     "type": "kicker",
+     "space": "screen",
+     "anchor": "t",
+     "dy": 280,
+     "at": 0.3,
+     "text": "raat ke 2 baje",
+     "color": "rgba(220,214,240,0.8)"
+    },
+    {
+     "type": "character3d",
+     "x": 540,
+     "y": 1560,
+     "size": 940,
+     "at": 0.05,
+     "mood": "worried",
+     "seed": 3
+    },
+    {
+     "type": "statuspill",
+     "space": "screen",
+     "anchor": "bl",
+     "dx": 40,
+     "dy": -150,
+     "align": "left",
+     "at": 0.9,
+     "text": "EK SAWAAL SONE NAHI DETA",
+     "dot": "#F26B21"
+    }
+   ]
+  },
+  {
+   "surface": "board",
+   "color": "yellow",
+   "dur": 2.9,
+   "in": "cut",
+   "impact": true,
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 720,
+     "at": 0.1,
+     "text": "pump lagane ka kharcha"
+    },
+    {
+     "type": "number",
+     "x": 540,
+     "y": 940,
+     "at": 0.25,
+     "value": 30,
+     "unit": "LAKH",
+     "size": 290,
+     "count": 0.6
+    },
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 1180,
+     "at": 1.0,
+     "text": "lagbhag"
+    }
+   ]
+  },
+  {
+   "surface": "board",
+   "color": "yellow",
+   "dur": 2.4,
+   "in": "whip",
+   "dir": "left",
+   "inDur": 0.2,
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 720,
+     "at": 0.15,
+     "text": "par zameen ka return"
+    },
+    {
+     "type": "number",
+     "x": 540,
+     "y": 960,
+     "at": 0.2,
+     "prefix": "",
+     "value": 100,
+     "unit": "x",
+     "size": 330,
+     "count": 0.55
+    }
+   ]
+  },
+  {
+   "surface": "tabletop",
+   "dur": 5.4,
+   "in": "cut",
+   "items": [
+    {
+     "type": "notebook",
+     "x": 540,
+     "y": 980,
+     "at": 0.15,
+     "enter": "slide",
+     "from": "down",
+     "dur": 0.45,
+     "lines": [
+      {
+       "text": "Kharche ki list",
+       "at": 0.3
+      },
+      {
+       "text": "Salary · Bijli · Byaaj",
+       "check": true,
+       "at": 1.2
+      },
+      {
+       "text": "Zameen ka kiraya  ₹0",
+       "color": "red",
+       "circle": "₹0",
+       "at": 2.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "surface": "split_vs",
+   "left": "vsGreen",
+   "right": "vsRed",
+   "dur": 4.2,
+   "in": "cut",
+   "vsAt": 0.5,
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 330,
+     "at": 0.1,
+     "text": "ek taraf — pump"
+    },
+    {
+     "type": "statement",
+     "x": 540,
+     "y": 520,
+     "at": 0.2,
+     "size": 120,
+     "text": "₹1.4 LAKH",
+     "line2": "HAR MAHINA",
+     "size2": 50
+    },
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 1290,
+     "at": 0.9,
+     "text": "doosri taraf — bikri"
+    },
+    {
+     "type": "statement",
+     "x": 540,
+     "y": 1480,
+     "at": 1.0,
+     "size": 120,
+     "text": "₹40 LAKH",
+     "line2": "EK HI BAAR",
+     "size2": 50
+    }
+   ]
+  },
+  {
+   "surface": "board",
+   "color": "purple",
+   "dur": 3.5,
+   "in": "whip",
+   "dir": "left",
+   "inDur": 0.2,
+   "impact": true,
+   "items": [
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 720,
+     "at": 0.1,
+     "text": "zameen khud kama sakti hai"
+    },
+    {
+     "type": "number",
+     "x": 540,
+     "y": 950,
+     "at": 0.25,
+     "value": 140000,
+     "size": 220,
+     "count": 0.9
+    },
+    {
+     "type": "kicker",
+     "x": 540,
+     "y": 1170,
+     "at": 1.4,
+     "text": "har mahina"
+    }
+   ],
+   "subs": [
+    {
+     "at": 2.0,
+     "text": "khaali mat chhodo"
+    }
+   ]
+  }
+ ]
+}
