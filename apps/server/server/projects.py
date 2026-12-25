@@ -102,7 +102,7 @@ def recover_interrupted_runs() -> int:
 
 def _gemini_credentials(user_id: int) -> tuple[str, str | None]:
     payload = store.get_payload(user_id, "gemini") or {}
-    key = str(payload.get("api_key") or "")
+    key = str(payload.get("api_key") or "").strip() or config.gemini_env_api_key()
     if not key:
         raise PipelineError("Your Gemini API key is not connected. Add it with the key helper, then try again.")
     model = str(payload.get("model") or "").strip() or None
@@ -187,11 +187,16 @@ def _render_with_audio(project: dict, skill_id: str, script: dict, api_key: str,
 
 # ── Draft generation (v1) ───────────────────────────────────────────────────
 
-def start_draft_generation(project_id: int) -> None:
-    threading.Thread(target=_run_draft, args=(project_id,), name=f"draft-{project_id}", daemon=True).start()
+def start_draft_generation(project_id: int, initial_script: dict | None = None) -> None:
+    threading.Thread(
+        target=_run_draft,
+        args=(project_id, initial_script),
+        name=f"draft-{project_id}",
+        daemon=True,
+    ).start()
 
 
-def _run_draft(project_id: int) -> None:
+def _run_draft(project_id: int, initial_script: dict | None = None) -> None:
     try:
         project = db.query_one("SELECT * FROM projects WHERE id=?", (project_id,))
         if not project:
@@ -199,8 +204,11 @@ def _run_draft(project_id: int) -> None:
         _update_project(project_id, status="generating", error=None, audio_json=None)
         api_key, model = _gemini_credentials(project["user_id"])
         skill = skills.get_skill(project["skill_id"])
-        ref_ctx = _reference_context(project)
-        script = gemini.generate_script(api_key, skill, project, ref_ctx, model=model)
+        if initial_script and isinstance(initial_script.get("scenes"), list) and initial_script["scenes"]:
+            script = initial_script
+        else:
+            ref_ctx = _reference_context(project)
+            script = gemini.generate_script(api_key, skill, project, ref_ctx, model=model)
 
         _update_project(project_id, status="rendering")
         version = int(project.get("version") or 0) + 1
@@ -411,6 +419,57 @@ def _run_packaging(project_id: int) -> None:
         )
     except Exception as exc:  # noqa: BLE001
         _fail(project_id, exc)
+
+
+def attach_audio_to_version(project_id: int, version: int | None = None) -> dict:
+    """Generate and mux voiceover + optional music into an existing rendered MP4."""
+    project = db.query_one("SELECT * FROM projects WHERE id=?", (project_id,))
+    if not project:
+        raise PipelineError("Project not found.")
+    target_version = int(version or project.get("version") or 0)
+    if target_version <= 0:
+        raise PipelineError("No rendered draft exists yet.")
+    vrow = db.query_one(
+        "SELECT * FROM versions WHERE project_id=? AND version=?",
+        (project_id, target_version),
+    )
+    if not vrow:
+        raise PipelineError("Draft version not found.")
+    video_path = security.safe_resolve_under(config.videos_dir(), vrow["video_path"])
+    if not video_path.is_file():
+        raise PipelineError("The draft video file is missing.")
+    try:
+        script = json.loads(vrow.get("script_json") or project.get("script_json") or "{}")
+    except ValueError:
+        script = {}
+    if not script.get("scenes"):
+        raise PipelineError("No storyboard script is saved for this draft.")
+    api_key = ""
+    try:
+        api_key, _ = _gemini_credentials(project["user_id"])
+    except PipelineError:
+        api_key = ""
+    with tempfile.TemporaryDirectory(prefix="replace_attach_") as audio_tmp:
+        result = audio.build_audio_track(project["skill_id"], project, script, Path(audio_tmp), api_key=api_key or None)
+        audio_path = result.get("path")
+        meta = dict(result.get("meta") or {})
+        if not audio_path or not Path(audio_path).is_file():
+            raise PipelineError(meta.get("reason") or "Could not generate audio for this draft.")
+        out_tmp = video_path.with_name(f".mux_{target_version}.mp4")
+        try:
+            renderer.mux_audio(video_path, Path(audio_path), out_tmp, pad_short_audio=True)
+            out_tmp.replace(video_path)
+        except Exception as exc:
+            out_tmp.unlink(missing_ok=True)
+            raise PipelineError(f"Could not merge audio into the video: {exc}") from exc
+        meta = _audio_meta_for_video(meta, renderer.probe_has_audio(video_path), True)
+    audio_json = json.dumps(meta, ensure_ascii=False)
+    now = db.utcnow_iso()
+    with db.db() as conn:
+        conn.execute("UPDATE versions SET audio_json=? WHERE id=?", (audio_json, vrow["id"]))
+        if target_version == int(project.get("version") or 0):
+            conn.execute("UPDATE projects SET audio_json=?, updated_at=? WHERE id=?", (audio_json, now, project_id))
+    return meta
 
 
 # ── Deletion helpers ─────────────────────────────────────────────────────────
