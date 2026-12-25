@@ -957,6 +957,226 @@ def _render_overthinking_thumb(project: dict, seo: dict) -> Image.Image:
     return img
 
 
+# ── Skill 5: ast-cartoon-videos (warm painted room + card character) ────────
+
+def _render_ast_cartoon_scene(project: dict, script: dict, scene: dict, idx: int, total: int) -> Image.Image:
+    img = Image.new("RGB", (W, H), _rgb("#E7D8C3"))
+    d = ImageDraw.Draw(img)
+    # Painted wall + warm window glow + floor
+    d.rectangle((0, 0, W, 1260), fill=_rgb("#F2E4CE"))
+    for x in range(0, W, 135):
+        d.line((x, 0, x, 1260), fill=_rgb("#E6D5BA"), width=3)
+    d.rectangle((0, 1260, W, H), fill=_rgb("#6B4A35"))
+    d.line((0, 1260, W, 1260), fill=_rgb("#3B281E"), width=8)
+    # Sunlit window
+    d.rounded_rectangle((680, 160, 990, 560), radius=18, fill=_rgb("#FEF3C7"), outline=_rgb("#3B281E"), width=10)
+    d.line((835, 160, 835, 560), fill=_rgb("#3B281E"), width=8)
+    d.line((680, 360, 990, 360), fill=_rgb("#3B281E"), width=8)
+    # Grounded desk + warm lamp
+    d.rectangle((60, 1180, 500, 1268), fill=_rgb("#9A6B46"), outline=_rgb("#3B281E"), width=7)
+    d.ellipse((120, 1100, 210, 1182), fill=_rgb("#F59E0B"), outline=_rgb("#3B281E"), width=6)
+    # 2D card character standing on right
+    _draw_character(img, idx, 770, 1245, 0.92)
+    d = ImageDraw.Draw(img)
+    # Top progress & copy name
+    copy_name = str(project.get("copy_name") or script.get("copy_name") or "AST CARTOON").strip().upper()[:28]
+    draw_badge(d, str(scene.get("badge") or f"SHOT {idx + 1:02d}").upper(), 72, 108, "Poppins-ExtraBold.ttf", 26,
+               _rgb("#D97706"), _rgb("#FFFFFF"), pad_x=22, pad_y=12, radius=18, max_width=520)
+    d.text((72, 184), f"{copy_name}  •  {idx + 1}/{total}", font=_font("IBMPlexMono-SemiBold.ttf", 24), fill=_rgb("#57534E"))
+    # Storyboard card overlay
+    d.rounded_rectangle((66, 260, 650, 860), radius=34, fill=_rgb("#FFFFFF"), outline=_rgb("#18181B"), width=8)
+    draw_text_block(d, scene.get("headline") or project.get("title") or "", "Poppins-ExtraBold.ttf",
+                    (104, 308, 508, 250), 66, 36, 4, _rgb("#18181B"), line_ratio=1.14)
+    d.line((104, 578, 260, 578), fill=_rgb("#D97706"), width=7)
+    draw_text_block(d, scene.get("narration") or "", "Barlow-SemiBold.ttf",
+                    (104, 608, 508, 210), 34, 24, 5, _rgb("#44403C"), line_ratio=1.32)
+    # Bold bottom caption pill
+    d.rounded_rectangle((66, 1510, W - 66, 1730), radius=30, fill=_rgb("#18181B"), outline=_rgb("#F59E0B"), width=6)
+    draw_text_block(d, scene.get("caption") or scene.get("headline") or "", "Poppins-Bold.ttf",
+                    (104, 1544, W - 208, 152), 42, 26, 3, _rgb("#FEF3C7"), line_ratio=1.22, align="center")
+    # Progress bar
+    bar_w = int((W - 132) * ((idx + 1) / max(1, total)))
+    d.rounded_rectangle((66, 1790, W - 66, 1812), radius=10, fill=_rgb("#3B281E"))
+    d.rounded_rectangle((66, 1790, 66 + max(24, bar_w), 1812), radius=10, fill=_rgb("#F59E0B"))
+    return img
+
+
+def _render_ast_cartoon_thumb(project: dict, seo: dict) -> Image.Image:
+    img = Image.new("RGB", (THUMB_W, THUMB_H), _rgb("#F2E4CE"))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 920, THUMB_W, THUMB_H), fill=_rgb("#6B4A35"))
+    d.line((0, 920, THUMB_W, 920), fill=_rgb("#3B281E"), width=8)
+    d.rounded_rectangle((700, 140, 990, 480), radius=18, fill=_rgb("#FEF3C7"), outline=_rgb("#3B281E"), width=8)
+    _draw_character(img, 0, 240, 1080, 0.80)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((330, 240, 980, 860), radius=40, fill=_rgb("#FFFFFF"), outline=_rgb("#18181B"), width=9)
+    draw_badge(d, "AST CARTOON", 374, 286, "Poppins-ExtraBold.ttf", 24, _rgb("#D97706"), _rgb("#FFFFFF"),
+               pad_x=20, pad_y=11, radius=16, max_width=400)
+    draw_text_block(d, seo.get("thumbnail_headline") or project.get("title") or "", "Poppins-ExtraBold.ttf",
+                    (374, 376, 560, 380), 80, 42, 5, _rgb("#18181B"), line_ratio=1.12)
+    return img
+
+
+# ── Skill 6: paise-decode-skill-ast (money HUD + ruled notebook + VS board) ──
+
+def _render_paise_decode_scene(project: dict, script: dict, scene: dict, idx: int, total: int) -> Image.Image:
+    dark = (idx % 3 == 1)
+    bg = "#0F172A" if dark else "#FAF7F2"
+    fg = "#FFFFFF" if dark else "#18181B"
+    sub = "#E2E8F0" if dark else "#44403C"
+    accent = "#F59E0B" if dark else "#15803D"
+    img = Image.new("RGB", (W, H), _rgb(bg))
+    d = ImageDraw.Draw(img)
+    # Subtle ruled notebook lines on light boards
+    if not dark:
+        for y in range(280, 1520, 64):
+            d.line((68, y, W - 68, y), fill=_rgb("#E9E2D4"), width=2)
+    # Top-right money HUD chip (Paise Decode signature)
+    copy_name = str(project.get("copy_name") or script.get("copy_name") or "PAISE DECODE").strip().upper()[:24]
+    draw_badge(d, copy_name, 70, 96, "IBMPlexMono-Bold.ttf", 24, _rgb("#18181B"), _rgb("#FFFFFF"),
+               pad_x=20, pad_y=11, radius=12, max_width=460)
+    d.rounded_rectangle((W - 360, 86, W - 70, 166), radius=18, fill=_rgb("#15803D"), outline=_rgb("#18181B"), width=5)
+    d.text((W - 215, 126), f"STEP {idx + 1:02d}/{total:02d}", font=_font("IBMPlexMono-Bold.ttf", 26),
+           fill=_rgb("#FFFFFF"), anchor="mm")
+    # Giant scene badge
+    draw_badge(d, str(scene.get("badge") or "MATH").upper(), 70, 224, "Poppins-ExtraBold.ttf", 26,
+               _rgb("#F59E0B") if dark else _rgb("#DC2626"), _rgb("#18181B") if dark else _rgb("#FFFFFF"),
+               pad_x=22, pad_y=12, radius=14, max_width=520)
+    # Floating UI card
+    card_bg = "#1E293B" if dark else "#FFFFFF"
+    d.rounded_rectangle((70, 326, W - 70, 1240), radius=34, fill=_rgb(card_bg), outline=_rgb("#18181B"), width=7)
+    d.rectangle((106, 376, 122, 540), fill=_rgb(accent))
+    draw_text_block(d, scene.get("headline") or project.get("title") or "", "Anton-Regular.ttf",
+                    (150, 368, W - 260, 340), 96, 48, 4, _rgb(fg), line_ratio=1.08)
+    d.line((106, 742, W - 106, 742), fill=_rgb(accent), width=5)
+    draw_text_block(d, scene.get("narration") or "", "Barlow-SemiBold.ttf",
+                    (106, 790, W - 212, 340), 42, 28, 6, _rgb(sub), line_ratio=1.34)
+    # Bottom rupee-style takeaway bar
+    d.rounded_rectangle((70, 1340, W - 70, 1660), radius=28, fill=_rgb("#15803D") if not dark else _rgb("#F59E0B"),
+                        outline=_rgb("#18181B"), width=6)
+    draw_text_block(d, scene.get("caption") or scene.get("headline") or "", "Poppins-Bold.ttf",
+                    (116, 1384, W - 232, 232), 48, 28, 4, _rgb("#FFFFFF") if not dark else _rgb("#18181B"),
+                    line_ratio=1.22, align="center")
+    # Progress dots
+    dot_x = 70
+    for i in range(total):
+        fill_c = accent if i <= idx else "#CBD5E1"
+        d.rounded_rectangle((dot_x, 1768, dot_x + 48, 1786), radius=9, fill=_rgb(fill_c))
+        dot_x += 62
+    return img
+
+
+def _render_paise_decode_thumb(project: dict, seo: dict) -> Image.Image:
+    img = Image.new("RGB", (THUMB_W, THUMB_H), _rgb("#FAF7F2"))
+    d = ImageDraw.Draw(img)
+    for y in range(200, 1180, 64):
+        d.line((80, y, THUMB_W - 80, y), fill=_rgb("#E9E2D4"), width=2)
+    d.rounded_rectangle((88, 220, THUMB_W - 88, 1080), radius=38, fill=_rgb("#FFFFFF"), outline=_rgb("#18181B"), width=9)
+    draw_badge(d, "PAISE DECODE", 136, 276, "IBMPlexMono-Bold.ttf", 26, _rgb("#15803D"), _rgb("#FFFFFF"),
+               pad_x=22, pad_y=12, radius=14, max_width=400)
+    d.rounded_rectangle((THUMB_W - 290, 272, THUMB_W - 136, 336), radius=14, fill=_rgb("#F59E0B"), outline=_rgb("#18181B"), width=4)
+    d.text((THUMB_W - 213, 304), "₹ MATH", font=_font("Poppins-ExtraBold.ttf", 24), fill=_rgb("#18181B"), anchor="mm")
+    draw_text_block(d, seo.get("thumbnail_headline") or project.get("title") or "", "Anton-Regular.ttf",
+                    (136, 400, THUMB_W - 272, 520), 110, 56, 4, _rgb("#18181B"), line_ratio=1.08)
+    d.rectangle((136, 956, THUMB_W - 136, 972), fill=_rgb("#15803D"))
+    return img
+
+
+# ── Skill 7: ast-ai-documentary (dark cinematic blue + warm gold) ───────────
+
+def _render_ai_doc_scene(project: dict, script: dict, scene: dict, idx: int, total: int) -> Image.Image:
+    img = Image.new("RGB", (W, H), _rgb("#0B1220"))
+    d = ImageDraw.Draw(img)
+    # Atmospheric horizontal horizon lines & warm vignette frame
+    for y in range(0, H, 12):
+        shade = 11 + int(10 * (1.0 - abs(y / H - 0.45)))
+        d.line((0, y, W, y), fill=(shade, shade + 7, shade + 22), width=12)
+    d.rectangle((48, 48, W - 48, H - 48), outline=_rgb("#1E293B"), width=3)
+    # Subtle AI disclosure badge top-left (per SKILL.md rule)
+    copy_name = str(project.get("copy_name") or script.get("copy_name") or "DOCUMENTARY").strip().upper()[:24]
+    draw_badge(d, "AI-GENERATED SCENES", 80, 96, "IBMPlexMono-SemiBold.ttf", 20, _rgb("#1E293B"), _rgb("#F59E0B"),
+               pad_x=18, pad_y=9, radius=8, max_width=400)
+    d.text((W - 80, 114), f"{copy_name}  •  CH {idx + 1:02d}/{total:02d}", font=_font("IBMPlexMono-Regular.ttf", 22),
+           fill=_rgb("#94A3B8"), anchor="ra")
+    # Center cinematic gold rule & headline
+    d.line((80, 560, 220, 560), fill=_rgb("#D97706"), width=6)
+    draw_badge(d, str(scene.get("badge") or f"CHAPTER {idx + 1:02d}").upper(), 80, 476, "IBMPlexMono-Bold.ttf", 24,
+               _rgb("#D97706"), _rgb("#0B1220"), pad_x=20, pad_y=10, radius=6, max_width=520)
+    draw_text_block(d, scene.get("headline") or project.get("title") or "", "DMSerifDisplay-Regular.ttf",
+                    (80, 610, W - 160, 400), 94, 48, 4, _rgb("#FAF7F2"), line_ratio=1.12)
+    # Documentary voiceover narration block
+    d.rectangle((80, 1080, 90, 1340), fill=_rgb("#D97706"))
+    draw_text_block(d, scene.get("narration") or "", "Barlow-Medium.ttf",
+                    (118, 1084, W - 200, 280), 40, 26, 6, _rgb("#E2E8F0"), line_ratio=1.38)
+    # Lower-third archive caption bar
+    d.rounded_rectangle((80, 1490, W - 80, 1690), radius=10, fill=_rgb("#111C30"), outline=_rgb("#D97706"), width=3)
+    draw_text_block(d, scene.get("caption") or scene.get("headline") or "", "DMSerifDisplay-Italic.ttf",
+                    (118, 1522, W - 236, 136), 44, 26, 3, _rgb("#FEF3C7"), line_ratio=1.22, align="center")
+    # Thin golden timeline progress
+    bar_w = int((W - 160) * ((idx + 1) / max(1, total)))
+    d.rectangle((80, 1796, W - 80, 1806), fill=_rgb("#1E293B"))
+    d.rectangle((80, 1796, 80 + max(16, bar_w), 1806), fill=_rgb("#D97706"))
+    return img
+
+
+def _render_ai_doc_thumb(project: dict, seo: dict) -> Image.Image:
+    img = Image.new("RGB", (THUMB_W, THUMB_H), _rgb("#0B1220"))
+    d = ImageDraw.Draw(img)
+    d.rectangle((56, 56, THUMB_W - 56, THUMB_H - 56), outline=_rgb("#D97706"), width=4)
+    draw_badge(d, "AI DOCUMENTARY", 120, 260, "IBMPlexMono-Bold.ttf", 26, _rgb("#D97706"), _rgb("#0B1220"),
+               pad_x=22, pad_y=12, radius=6, max_width=460)
+    draw_text_block(d, seo.get("thumbnail_headline") or project.get("title") or "", "DMSerifDisplay-Regular.ttf",
+                    (120, 380, THUMB_W - 240, 560), 108, 52, 4, _rgb("#FAF7F2"), line_ratio=1.10)
+    d.line((120, 990, 360, 990), fill=_rgb("#D97706"), width=8)
+    return img
+
+
+# ── Skill 8: meanwhile-mayank (Hinglish myth-buster golden explainer board) ──
+
+def _render_mayank_scene(project: dict, script: dict, scene: dict, idx: int, total: int) -> Image.Image:
+    img = Image.new("RGB", (W, H), _rgb("#FEF3C7"))
+    d = ImageDraw.Draw(img)
+    # Bold top-left key-phrase banner (Meanwhile Mayank signature)
+    d.rectangle((0, 0, W, 380), fill=_rgb("#18181B"))
+    d.rectangle((0, 368, W, 382), fill=_rgb("#B45309"))
+    copy_name = str(project.get("copy_name") or script.get("copy_name") or "MEANWHILE MAYANK").strip().upper()[:26]
+    draw_badge(d, str(scene.get("badge") or "MYTH CHECK").upper(), 72, 68, "Anton-Regular.ttf", 30,
+               _rgb("#DC2626") if idx == 0 else _rgb("#D97706"), _rgb("#FFFFFF"), pad_x=22, pad_y=10, radius=10, max_width=460)
+    d.text((W - 72, 86), copy_name, font=_font("IBMPlexMono-SemiBold.ttf", 22), fill=_rgb("#FEF3C7"), anchor="ra")
+    draw_text_block(d, scene.get("headline") or project.get("title") or "", "Anton-Regular.ttf",
+                    (72, 162, W - 144, 186), 84, 44, 3, _rgb("#FEF3C7"), line_ratio=1.08)
+    # Golden explainer card
+    d.rounded_rectangle((68, 456, W - 68, 1340), radius=34, fill=_rgb("#FFFFFF"), outline=_rgb("#B45309"), width=8)
+    d.text((112, 498), f"SCENE {idx + 1:02d} / {total:02d}", font=_font("IBMPlexMono-Bold.ttf", 24), fill=_rgb("#B45309"))
+    draw_text_block(d, scene.get("narration") or "", "Poppins-Bold.ttf",
+                    (112, 566, W - 224, 520), 50, 30, 6, _rgb("#18181B"), line_ratio=1.28)
+    d.line((112, 1126, W - 112, 1126), fill=_rgb("#F59E0B"), width=6)
+    draw_text_block(d, scene.get("visual_cue") or "Animated visual board + synced SFX", "IBMPlexMono-Regular.ttf",
+                    (112, 1158, W - 224, 130), 26, 18, 3, _rgb("#78716C"), line_ratio=1.35)
+    # Bottom punchline highlight strip
+    d.rounded_rectangle((68, 1430, W - 68, 1690), radius=24, fill=_rgb("#B45309"), outline=_rgb("#18181B"), width=6)
+    draw_text_block(d, scene.get("caption") or scene.get("headline") or "", "Poppins-ExtraBold.ttf",
+                    (112, 1474, W - 224, 174), 48, 28, 3, _rgb("#FFFFFF"), line_ratio=1.2, align="center")
+    bar_w = int((W - 136) * ((idx + 1) / max(1, total)))
+    d.rounded_rectangle((68, 1780, W - 68, 1802), radius=10, fill=_rgb("#FDE68A"))
+    d.rounded_rectangle((68, 1780, 68 + max(24, bar_w), 1802), radius=10, fill=_rgb("#B45309"))
+    return img
+
+
+def _render_mayank_thumb(project: dict, seo: dict) -> Image.Image:
+    img = Image.new("RGB", (THUMB_W, THUMB_H), _rgb("#FEF3C7"))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, THUMB_W, 300), fill=_rgb("#18181B"))
+    d.rectangle((0, 290, THUMB_W, 306), fill=_rgb("#B45309"))
+    draw_badge(d, "MYTH BUSTER", 110, 120, "Anton-Regular.ttf", 34, _rgb("#DC2626"), _rgb("#FFFFFF"),
+               pad_x=24, pad_y=12, radius=10, max_width=420)
+    d.rounded_rectangle((96, 360, THUMB_W - 96, 1080), radius=36, fill=_rgb("#FFFFFF"), outline=_rgb("#B45309"), width=10)
+    draw_text_block(d, seo.get("thumbnail_headline") or project.get("title") or "", "Anton-Regular.ttf",
+                    (144, 430, THUMB_W - 288, 520), 110, 56, 4, _rgb("#18181B"), line_ratio=1.08)
+    d.rectangle((144, 980, THUMB_W - 144, 1000), fill=_rgb("#B45309"))
+    return img
+
+
 # ── Public rendering API ────────────────────────────────────────────────────
 
 _SCENE_RENDERERS = {
@@ -964,6 +1184,10 @@ _SCENE_RENDERERS = {
     "crime-doc-dossier-editor": _render_dossier_scene,
     "unable-tech-dev-reel": _render_unable_scene,
     "overthinking-whatif-reel": _render_overthinking_scene,
+    "ast-cartoon-videos": _render_ast_cartoon_scene,
+    "paise-decode-skill-ast": _render_paise_decode_scene,
+    "ast-ai-documentary": _render_ai_doc_scene,
+    "meanwhile-mayank": _render_mayank_scene,
 }
 
 _THUMB_RENDERERS = {
@@ -971,6 +1195,10 @@ _THUMB_RENDERERS = {
     "crime-doc-dossier-editor": _render_dossier_thumb,
     "unable-tech-dev-reel": _render_unable_thumb,
     "overthinking-whatif-reel": _render_overthinking_thumb,
+    "ast-cartoon-videos": _render_ast_cartoon_thumb,
+    "paise-decode-skill-ast": _render_paise_decode_thumb,
+    "ast-ai-documentary": _render_ai_doc_thumb,
+    "meanwhile-mayank": _render_mayank_thumb,
 }
 
 
@@ -1026,12 +1254,80 @@ def _run_ffmpeg(args: list[str], cwd: Path) -> None:
         raise RenderError("FFmpeg failed: " + " | ".join(tail)[:400])
 
 
-def mux_audio(video_path: Path, audio_path: Path, out_path: Path) -> None:
+def probe_has_audio(video_path: Path) -> bool:
+    """Return True when ``video_path`` contains at least one audio stream."""
+    path = Path(video_path)
+    if not path.is_file() or path.stat().st_size < 512:
+        return False
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        try:
+            proc = subprocess.run(
+                [
+                    ffprobe, "-v", "error", "-select_streams", "a:0",
+                    "-show_entries", "stream=codec_type",
+                    "-of", "csv=p=0", str(path.resolve()),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=20,
+                check=False,
+            )
+            if proc.returncode == 0:
+                return b"audio" in (proc.stdout or b"").lower()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    # Fallback: parse `ffmpeg -i` stderr stream list.
+    try:
+        ffmpeg = find_ffmpeg()
+        proc = subprocess.run(
+            [ffmpeg, "-hide_banner", "-i", str(path.resolve())],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=20,
+            check=False,
+        )
+        info = (proc.stderr or b"").decode("utf-8", errors="replace")
+        return "Audio:" in info
+    except (RenderError, OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def probe_duration(media_path: Path) -> float:
+    """Return duration in seconds (0.0 when unavailable)."""
+    path = Path(media_path)
+    if not path.is_file():
+        return 0.0
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        try:
+            proc = subprocess.run(
+                [
+                    ffprobe, "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "csv=p=0", str(path.resolve()),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=20,
+                check=False,
+            )
+            if proc.returncode == 0:
+                text = (proc.stdout or b"").decode("utf-8", errors="replace").strip()
+                return max(0.0, float(text)) if text else 0.0
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            pass
+    return 0.0
+
+
+def mux_audio(video_path: Path, audio_path: Path, out_path: Path, *, pad_short_audio: bool = False) -> None:
     """Attach an audio track to a rendered MP4 (video stream copied, audio AAC).
 
     H.264 video is stream-copied so nothing is re-encoded; audio becomes
     48 kHz stereo AAC and the container gets the faststart index for web/social
-    playback. Raises RenderError when either input is missing or FFmpeg fails.
+    playback. When ``pad_short_audio`` is True (used when merging voiceover onto
+    an imported video), shorter audio is padded with silence so the full video
+    stays intact. Raises RenderError when either input is missing or FFmpeg fails.
     """
     video_path = Path(video_path)
     audio_path = Path(audio_path)
@@ -1042,21 +1338,25 @@ def mux_audio(video_path: Path, audio_path: Path, out_path: Path) -> None:
         raise RenderError("The audio track is missing.")
     ffmpeg = find_ffmpeg()
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    _run_ffmpeg(
-        [
-            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-            "-i", str(video_path.resolve()),
-            "-i", str(audio_path.resolve()),
-            "-map", "0:v:0", "-map", "1:a:0",
-            "-c:v", "copy",
-            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
-            "-shortest", "-movflags", "+faststart",
-            str(out_path.resolve()),
-        ],
-        out_path.parent,
-    )
+    cmd = [
+        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+        "-i", str(video_path.resolve()),
+        "-i", str(audio_path.resolve()),
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "copy",
+    ]
+    if pad_short_audio:
+        cmd += ["-af", "apad"]
+    cmd += [
+        "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
+        "-shortest", "-movflags", "+faststart",
+        str(out_path.resolve()),
+    ]
+    _run_ffmpeg(cmd, out_path.parent)
     if not out_path.is_file() or out_path.stat().st_size < 1024:
         raise RenderError("Audio mux finished but the video file is missing.")
+    if not probe_has_audio(out_path):
+        raise RenderError("Audio mux finished, but the resulting MP4 has no audio stream.")
 
 
 def render_video(
@@ -1135,8 +1435,8 @@ def render_video(
 
         if audio_path is not None and Path(audio_path).is_file():
             try:
-                mux_audio(silent, Path(audio_path), out_path)
-                audio_attached = True
+                mux_audio(silent, Path(audio_path), out_path, pad_short_audio=True)
+                audio_attached = probe_has_audio(out_path)
             except RenderError:
                 audio_attached = False
         if not audio_attached:
