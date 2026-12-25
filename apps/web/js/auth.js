@@ -35,14 +35,34 @@
     const configured = !!(config && config.google_login_configured);
     const authBox = document.getElementById("landing-auth");
     authBox.innerHTML =
+      '<div class="landing-cta-row">' +
       '<a class="google-btn' + (configured ? "" : " is-locked") + '" id="google-signin" href="/api/auth/google/start" rel="nofollow" aria-describedby="google-hint"' +
       (configured ? "" : ' title="Google OAuth is not configured yet — click for setup steps"') + ">" +
       '<span class="google-g" aria-hidden="true">G</span><span>Continue with Google</span>' +
       '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
       "</a>" +
+      '<button type="button" class="btn btn-ghost btn-lg" id="landing-create-free">' + ui.icon("sparkles") + '<span class="btn-label">Start Online Clip (Free)</span></button>' +
+      "</div>" +
       '<span class="hint" id="google-hint">' + (configured ? "Secure OAuth 2.0 with PKCE. No passwords, no demo bypass." : "Google OAuth is not configured yet — click the button or follow the setup steps below.") + "</span>";
 
     const setupBox = document.getElementById("landing-setup");
+    const freeBtn = document.getElementById("landing-create-free");
+    if (freeBtn) {
+      freeBtn.addEventListener("click", function () {
+        if (configured) {
+          ui.toast("Sign in with Google to generate your script, voiceover, and free Gemini video prompt.", "info", 4500);
+          const signEl = document.getElementById("google-signin");
+          if (signEl) { signEl.focus(); }
+        } else {
+          showAuthError("Sign in first to use Create a Video (Free). Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env, then restart RePlace.");
+          if (setupBox) {
+            setupBox.classList.remove("hidden");
+            setupBox.classList.add("is-highlight");
+            window.setTimeout(function () { setupBox.classList.remove("is-highlight"); }, 3600);
+          }
+        }
+      });
+    }
     const signin = document.getElementById("google-signin");
     if (signin) {
       signin.addEventListener("click", function (event) {
