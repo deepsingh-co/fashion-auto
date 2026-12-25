@@ -42,6 +42,98 @@ MAX_TEMPO = 1.3
 MAX_SCENE_EXTENSION = 4.0
 MUSIC_PEAK = 0.42
 
+VOICE_PRESETS: tuple[dict, ...] = (
+    {"id": "Kore", "label": "Kore — Warm Narrator", "gender": "female", "rate": 0},
+    {"id": "Puck", "label": "Puck — Energetic Creator", "gender": "male", "rate": 2},
+    {"id": "Charon", "label": "Charon — Deep Documentary", "gender": "male", "rate": -1},
+    {"id": "Leda", "label": "Leda — Soft Storyteller", "gender": "female", "rate": -1},
+    {"id": "Orus", "label": "Orus — Crisp Explainer", "gender": "male", "rate": 1},
+    {"id": "Aoede", "label": "Aoede — Bright Host", "gender": "female", "rate": 1},
+)
+VOICE_PRESET_MAP = {v["id"]: v for v in VOICE_PRESETS}
+ACCENT_OPTIONS: tuple[dict, ...] = (
+    {"id": "en-US", "label": "English (US)", "language": "English"},
+    {"id": "en-GB", "label": "English (UK)", "language": "English"},
+    {"id": "en-IN", "label": "English (India)", "language": "English"},
+    {"id": "hinglish", "label": "Hinglish (India)", "language": "Hinglish"},
+)
+TONE_OPTIONS: tuple[str, ...] = ("Conversational", "Dramatic", "Energetic", "Calm", "Witty")
+LENGTH_OPTIONS: tuple[dict, ...] = (
+    {"seconds": 30, "label": "30s"},
+    {"seconds": 60, "label": "60s"},
+    {"seconds": 90, "label": "90s"},
+    {"seconds": 180, "label": "3 min"},
+)
+ENGINE_OPTIONS: tuple[dict, ...] = (
+    {"id": "auto", "label": "Auto (Gemini TTS → Local OS Voice)"},
+    {"id": "gemini", "label": "Gemini TTS (Free Tier)"},
+    {"id": "local", "label": "Offline OS Voice"},
+)
+
+SPEED_MIN = 0.75
+SPEED_MAX = 1.5
+
+
+def clamp_speed(value, default: float = 1.0) -> float:
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return default
+    if num != num:
+        return default
+    return round(max(SPEED_MIN, min(SPEED_MAX, num)), 2)
+
+
+def apply_atempo_bytes(wav_bytes: bytes, speed: float) -> bytes:
+    """Apply FFmpeg ``atempo`` speed shift cleanly to WAV bytes."""
+    import tempfile
+
+    s = clamp_speed(speed, 1.0)
+    if abs(s - 1.0) < 0.02:
+        return wav_bytes
+    with tempfile.TemporaryDirectory(prefix="replace_atempo_") as tmp:
+        src = Path(tmp) / "in.wav"
+        dst = Path(tmp) / "out.wav"
+        src.write_bytes(wav_bytes)
+        proc = subprocess.run(
+            [
+                find_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(src), "-af", f"atempo={s:.4f}",
+                "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(dst),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=60,
+            check=False,
+        )
+        if proc.returncode != 0 or not dst.is_file() or dst.stat().st_size < 256:
+            raise AudioError("FFmpeg speed-shift failed.")
+        return dst.read_bytes()
+
+
+def voice_options() -> dict:
+    return {
+        "voices": list(VOICE_PRESETS),
+        "accents": list(ACCENT_OPTIONS),
+        "tones": list(TONE_OPTIONS),
+        "lengths": list(LENGTH_OPTIONS),
+        "engines": list(ENGINE_OPTIONS),
+        "speed": {"min": SPEED_MIN, "max": SPEED_MAX, "default": 1.0, "step": 0.05},
+    }
+
+
+def apply_speed_shift_to_file(src_wav: Path, dst_wav: Path, speed: float) -> float:
+    """Write a speed-shifted copy of ``src_wav`` to ``dst_wav`` (returns final speed)."""
+    target = clamp_speed(speed, 1.0)
+    src = Path(src_wav)
+    dst = Path(dst_wav)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if abs(target - 1.0) < 0.02:
+        shutil.copyfile(src, dst)
+        return 1.0
+    dst.write_bytes(apply_atempo_bytes(src.read_bytes(), target))
+    return target
+
 
 class AudioError(Exception):
     """Audio synthesis / mixing failure."""
@@ -525,12 +617,20 @@ _FEMALE_HINTS = ("zira", "hazel", "heera", "aria", "jenny", "sonia", "susan", "e
 _MALE_HINTS = ("david", "mark", "ravi", "george", "alex", "daniel", "rishi")
 
 
-def _pick_local_voice(voices, language: str) -> str:
-    """Pick the best English voice for the script language, or '' for default."""
+def _pick_local_voice(voices, language: str, voice_name: str = "", voice_accent: str = "") -> str:
+    """Pick the best English voice matching requested gender/accent."""
     english = [(name, culture) for name, culture in voices if culture.lower().startswith("en")]
     if not english:
         return ""
-    pref = ["en-IN", "en-GB", "en-US"] if language == "Hinglish" else ["en-US", "en-GB", "en-IN"]
+    accent_low = (voice_accent or "").lower()
+    if language == "Hinglish" or accent_low in {"hinglish", "en-in"}:
+        pref = ["en-IN", "en-GB", "en-US"]
+    elif accent_low == "en-gb":
+        pref = ["en-GB", "en-US", "en-IN"]
+    else:
+        pref = ["en-US", "en-GB", "en-IN"]
+    preset = VOICE_PRESET_MAP.get(voice_name or "", {})
+    want_male = preset.get("gender") == "male"
 
     def score(item: tuple[str, str]) -> int:
         name, culture = item
@@ -540,31 +640,49 @@ def _pick_local_voice(voices, language: str) -> str:
             if culture.lower() == code.lower():
                 total = 30 - idx * 6
                 break
-        if any(hint in low for hint in _FEMALE_HINTS):
-            total += 6
-        if any(hint in low for hint in _MALE_HINTS):
-            total -= 2
+        if want_male:
+            if any(hint in low for hint in _MALE_HINTS):
+                total += 8
+            if any(hint in low for hint in _FEMALE_HINTS):
+                total -= 2
+        else:
+            if any(hint in low for hint in _FEMALE_HINTS):
+                total += 6
+            if any(hint in low for hint in _MALE_HINTS):
+                total -= 2
         return total
 
     return max(english, key=score)[0]
 
 
-def _choose_local_engine(language: str) -> dict | None:
+def _local_rate(voice_name: str = "", voice_tone: str = "") -> int:
+    preset = VOICE_PRESET_MAP.get(voice_name or "", {})
+    rate = int(preset.get("rate") or 0)
+    tone = (voice_tone or "").lower()
+    if tone == "energetic":
+        rate += 1
+    elif tone in {"dramatic", "calm"}:
+        rate -= 1
+    return max(-4, min(4, rate))
+
+
+def _choose_local_engine(language: str, voice_name: str = "", voice_accent: str = "", voice_tone: str = "") -> dict | None:
+    rate = _local_rate(voice_name, voice_tone)
     if os.name == "nt":
         exe = _powershell_exe()
         voices = _windows_sapi_voices() if exe else ()
         if exe and voices:
-            return {"engine": "sapi", "exe": exe, "voice": _pick_local_voice(voices, language)}
+            return {"engine": "sapi", "exe": exe, "voice": _pick_local_voice(voices, language, voice_name, voice_accent), "rate": rate}
         return None
     if sys.platform == "darwin":
         exe = shutil.which("say")
         if exe:
-            return {"engine": "say", "exe": exe, "voice": _pick_local_voice(_say_voices(), language)}
+            return {"engine": "say", "exe": exe, "voice": _pick_local_voice(_say_voices(), language, voice_name, voice_accent), "rate": rate}
         return None
     for name in ("espeak-ng", "espeak"):
         exe = shutil.which(name)
         if exe:
-            return {"engine": "espeak", "exe": exe, "voice": "hi" if language == "Hinglish" else "en-us"}
+            return {"engine": "espeak", "exe": exe, "voice": "hi" if language == "Hinglish" else "en-us", "rate": rate}
     return None
 
 
@@ -586,11 +704,12 @@ def _local_tts(text: str, language: str, stem: Path, work: Path, engine: dict | 
                 script_path.write_text(_SAPI_SCRIPT, encoding="ascii")
             text_path = stem.with_suffix(".txt")
             text_path.write_text(line, encoding="utf-8")
+            sapi_rate = int(engine.get("rate", 1))
             proc = subprocess.run(
                 [
                     engine["exe"], "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                     "-File", str(script_path), "-TextFile", str(text_path), "-OutFile", str(out),
-                    "-Voice", str(engine.get("voice") or ""), "-Rate", "1",
+                    "-Voice", str(engine.get("voice") or ""), "-Rate", str(sapi_rate),
                 ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -701,10 +820,20 @@ def _finalize_narration_info(clips: list[dict | None], info: dict) -> dict:
     return result
 
 
-def _gemini_wav_cached(api_key: str, model: str, text: str, language: str, cache_dir: Path) -> bytes:
-    voice = config.gemini_tts_voice()
+def _gemini_wav_cached(
+    api_key: str,
+    model: str,
+    text: str,
+    language: str,
+    cache_dir: Path,
+    *,
+    voice_name: str = "",
+    voice_accent: str = "",
+    voice_tone: str = "",
+) -> bytes:
+    voice = (voice_name or "").strip() or config.gemini_tts_voice()
     cache_key = hashlib.sha256(
-        f"gemini-tts|v1|{model}|{voice}|{language}|{text}".encode("utf-8")
+        f"gemini-tts|v2|{model}|{voice}|{language}|{voice_accent}|{voice_tone}|{text}".encode("utf-8")
     ).hexdigest()
     cache_path = Path(cache_dir) / f"{cache_key}.wav"
     try:
@@ -714,7 +843,15 @@ def _gemini_wav_cached(api_key: str, model: str, text: str, language: str, cache
                 return cached
     except OSError:
         pass
-    result = gemini.synthesize_speech(api_key, text, language=language, model=model)
+    result = gemini.synthesize_speech(
+        api_key,
+        text,
+        language=language,
+        model=model,
+        voice_name=voice,
+        voice_accent=voice_accent,
+        voice_tone=voice_tone,
+    )
     data = result["wav"]
     try:
         Path(cache_dir).mkdir(parents=True, exist_ok=True)
@@ -726,11 +863,23 @@ def _gemini_wav_cached(api_key: str, model: str, text: str, language: str, cache
     return data
 
 
-def _collect_narration(api_key: str | None, scenes: list[dict], language: str, work: Path, cache_dir: Path) -> tuple[list[dict | None], dict]:
+def _collect_narration(
+    api_key: str | None,
+    scenes: list[dict],
+    language: str,
+    work: Path,
+    cache_dir: Path,
+    *,
+    voice_name: str = "",
+    voice_accent: str = "",
+    voice_tone: str = "",
+    voice_engine: str = "auto",
+    speed_shift: float = 1.0,
+) -> tuple[list[dict | None], dict]:
     """Return one raw voice clip per narrated scene plus narration metadata.
 
-    Order of preference: Gemini TTS (cached by text+voice+model) → local OS
-    speech → no narration. Never raises for provider failures.
+    Order of preference: Gemini TTS (free tier) → local OS speech.
+    Never raises for provider failures.
     """
     texts = [_clean_text(scene.get("narration")) for scene in scenes]
     clips: list[dict | None] = [None] * len(scenes)
@@ -738,8 +887,14 @@ def _collect_narration(api_key: str | None, scenes: list[dict], language: str, w
     if not any(texts):
         return clips, info
 
+    chosen_voice = (voice_name or "").strip() or config.gemini_tts_voice()
+    chosen_engine = (voice_engine or "auto").strip().lower()
+
+    # 1. Gemini TTS (unless user explicitly requested offline-only)
     gemini_ready = False
-    if api_key and config.gemini_tts_enabled():
+    missing = [i for i, text in enumerate(texts) if text and clips[i] is None]
+    try_gemini = bool(missing) and chosen_engine != "local" and api_key and config.gemini_tts_enabled()
+    if try_gemini:
         info["gemini_tts"]["attempted"] = True
         try:
             candidates = gemini.tts_model_candidates(api_key, preferred=config.gemini_tts_model())
@@ -752,23 +907,34 @@ def _collect_narration(api_key: str | None, scenes: list[dict], language: str, w
                 info["gemini_tts"]["reason"] = "No Gemini TTS model is available for this key."
         else:
             for model in candidates[:3]:
-                temp_clips: list[dict | None] = [None] * len(scenes)
+                temp_clips = list(clips)
                 first_ok = False
                 stop_models = False
                 failure = None
-                for i, text in enumerate(texts):
+                for i in missing:
+                    text = texts[i]
                     if not text:
                         continue
                     try:
-                        wav_bytes = _gemini_wav_cached(api_key, model, text, language, cache_dir)
+                        wav_bytes = _gemini_wav_cached(
+                            api_key,
+                            model,
+                            text,
+                            language,
+                            cache_dir,
+                            voice_name=chosen_voice,
+                            voice_accent=voice_accent,
+                            voice_tone=voice_tone,
+                        )
                         raw = work / f"narr_gemini_{i:02d}.wav"
                         raw.write_bytes(wav_bytes)
                         temp_clips[i] = {
                             "raw": raw,
                             "source": "gemini",
                             "engine": "gemini-tts",
-                            "voice": config.gemini_tts_voice(),
+                            "voice": chosen_voice,
                             "model": model,
+                            "speed_applied": False,
                         }
                         first_ok = True
                     except gemini.GeminiTTSError as exc:
@@ -796,7 +962,7 @@ def _collect_narration(api_key: str | None, scenes: list[dict], language: str, w
 
     missing = [i for i, text in enumerate(texts) if text and clips[i] is None]
     if missing:
-        engine = _choose_local_engine(language)
+        engine = _choose_local_engine(language, chosen_voice, voice_accent, voice_tone)
         if engine:
             info["local_tts"]["engine"] = engine["engine"]
             for i in missing:
@@ -917,6 +1083,7 @@ def _to_clean_wav(raw: Path, clean: Path) -> None:
 
 
 def _fit_scene_voice(clean: Path, duration: float, speed: float, trimmed: bool, slot: float, out: Path) -> None:
+    target_frames = max(1, int(round(duration * SR)))
     filters: list[str] = []
     if speed > 1.005:
         filters.append(f"atempo={min(2.0, max(0.5, speed)):.4f}")
@@ -925,8 +1092,9 @@ def _fit_scene_voice(clean: Path, duration: float, speed: float, trimmed: bool, 
     if trimmed:
         fade_start = max(0.0, LEAD_IN + slot - 0.12)
         filters.append(f"afade=t=out:st={fade_start:.3f}:d=0.12")
-    filters.append(f"apad=whole_dur={duration:.3f}")
-    filters.append(f"atrim=0:{duration:.3f}")
+    filters.append("asetpts=N/SR/TB")
+    filters.append(f"apad=whole_len={target_frames}")
+    filters.append(f"atrim=end_sample={target_frames}")
     filters.append("asetpts=N/SR/TB")
     _run_ff(
         [
@@ -938,8 +1106,8 @@ def _fit_scene_voice(clean: Path, duration: float, speed: float, trimmed: bool, 
     )
     info = _wav_info(out)
     actual = info["frames"] / float(info["rate"])
-    if info["rate"] != SR or info["channels"] != 1 or abs(actual - duration) > 0.12:
-        raise AudioError("A narration clip did not fit its scene timeline.")
+    if info["rate"] != SR or info["channels"] != 1 or abs(actual - duration) > 0.05:
+        raise AudioError(f"A narration clip did not fit its scene timeline ({actual:.3f}s vs {duration:.3f}s).")
 
 
 def _concat_scene_voices(files: list[Path], out: Path) -> None:
@@ -957,23 +1125,24 @@ def _concat_scene_voices(files: list[Path], out: Path) -> None:
 
 def _mix_tracks(narration: Path | None, music: Path | None, total: float, out: Path) -> None:
     ffmpeg = find_ffmpeg()
+    target_frames = max(1, int(round(total * SR)))
     fade_start = max(0.0, total - 0.55)
     fade = f"afade=t=out:st={fade_start:.3f}:d=0.55"
-    trim = f"atrim=0:{total:.3f}"
+    pad_and_trim = f"asetpts=N/SR/TB,apad=whole_len={target_frames},atrim=end_sample={target_frames},asetpts=N/SR/TB"
     args = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
     if narration and music:
         graph = (
-            "[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[narr];"
-            "[1:a]volume=1.0[music];"
-            "[narr][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
-            f"alimiter=limit=0.95,{trim},{fade}[a]"
+            f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample={SR},{pad_and_trim}[narr];"
+            f"[1:a]volume=1.0,aresample={SR},{pad_and_trim}[music];"
+            "[narr][music]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,"
+            f"alimiter=limit=0.95,{pad_and_trim},{fade}[a]"
         )
         args += ["-i", str(narration), "-i", str(music), "-filter_complex", graph, "-map", "[a]"]
     elif narration:
-        graph = f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.95,{trim},{fade}[a]"
+        graph = f"[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample={SR},alimiter=limit=0.95,{pad_and_trim},{fade}[a]"
         args += ["-i", str(narration), "-filter_complex", graph, "-map", "[a]"]
     elif music:
-        graph = f"[0:a]volume=1.15,{trim},{fade},alimiter=limit=0.95[a]"
+        graph = f"[0:a]volume=1.15,aresample={SR},{pad_and_trim},{fade},alimiter=limit=0.95[a]"
         args += ["-i", str(music), "-filter_complex", graph, "-map", "[a]"]
     else:
         raise AudioError("No audio tracks are available to mix.")
@@ -982,7 +1151,7 @@ def _mix_tracks(narration: Path | None, music: Path | None, total: float, out: P
     info = _wav_info(out)
     seconds = info["frames"] / float(info["rate"])
     if info["rate"] != SR or info["channels"] != 2 or abs(seconds - total) > 0.2 or info["frames"] < SR // 2:
-        raise AudioError("Mixed audio has an unexpected format or length.")
+        raise AudioError(f"Mixed audio has an unexpected format or length ({seconds:.3f}s vs {total:.3f}s, {info['rate']}Hz, {info['channels']}ch).")
 
 
 def _no_audio_meta(style: dict, info: dict, reason: str = "") -> dict:
@@ -1027,16 +1196,38 @@ def build_audio_track(
         return {"path": None, "script": script, "meta": _no_audio_meta(style, _empty_narration_info(0), "Storyboard has no scenes.")}
 
     language = str(project.get("language") or "English")
+    voice_name = str(project.get("voice_name") or "").strip() or config.gemini_tts_voice()
+    voice_accent = str(project.get("voice_accent") or "").strip()
+    voice_tone = str(project.get("voice_tone") or "").strip()
+    voice_engine = str(project.get("voice_engine") or "auto").strip() or "auto"
+    speed_shift = clamp_speed(project.get("speed_shift"), 1.0)
+    include_music = project.get("include_music")
+    if include_music is None:
+        include_music = True
+    else:
+        include_music = bool(int(include_music)) if isinstance(include_music, (int, str)) and str(include_music).isdigit() else bool(include_music)
     out_wav = work / "audio_track.wav"
 
     try:
-        clips, info = _collect_narration(api_key, scenes, language, work, config.audio_cache_dir())
+        clips, info = _collect_narration(
+            api_key,
+            scenes,
+            language,
+            work,
+            config.audio_cache_dir(),
+            voice_name=voice_name,
+            voice_accent=voice_accent,
+            voice_tone=voice_tone,
+            voice_engine=voice_engine,
+            speed_shift=speed_shift,
+        )
     except Exception as exc:  # noqa: BLE001
         log.exception("Narration collection failed")
         clips, info = [None] * len(scenes), _empty_narration_info(len(scenes))
         info["gemini_tts"]["reason"] = _short_reason(exc)
 
-    # Decode each raw voice clip to 48 kHz mono WAV and measure real duration.
+    # Decode each raw voice clip to 48 kHz mono WAV and apply FFmpeg speed shift
+    # ONLY if the provider did not already shift speed natively (prevents double-shifting).
     clean_paths: list[Path | None] = [None] * len(scenes)
     voice_seconds = [0.0] * len(scenes)
     for i, clip in enumerate(clips):
@@ -1045,6 +1236,10 @@ def build_audio_track(
         try:
             clean = work / f"narr_clean_{i:02d}.wav"
             _to_clean_wav(Path(clip["raw"]), clean)
+            if not clip.get("speed_applied") and abs(speed_shift - 1.0) >= 0.02:
+                shifted = work / f"narr_speed_{i:02d}.wav"
+                apply_speed_shift_to_file(clean, shifted, speed_shift)
+                clean = shifted
             wav = _wav_info(clean)
             seconds = wav["frames"] / float(wav["rate"])
             if seconds < 0.05:
@@ -1077,7 +1272,7 @@ def build_audio_track(
                     provision["trimmed"], provision["slot"], scene_wav,
                 )
             except Exception as exc:  # noqa: BLE001
-                log.warning("Could not fit narration for scene %s: %s", i + 1, type(exc).__name__)
+                log.warning("Could not fit narration for scene %s: %s", i + 1, exc)
                 clips[i] = None
                 clean_paths[i] = None
                 _write_silence(scene_wav, provision["duration"])
@@ -1088,11 +1283,12 @@ def build_audio_track(
 
     music_wav = work / "music.wav"
     music_ok = False
-    try:
-        synthesize_music(style, total + 0.4, music_wav)
-        music_ok = True
-    except Exception as exc:  # noqa: BLE001
-        log.warning("Music bed synthesis failed: %s", type(exc).__name__)
+    if include_music:
+        try:
+            synthesize_music(style, total + 0.4, music_wav)
+            music_ok = True
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Music bed synthesis failed: %s", type(exc).__name__)
 
     narration_wav = work / "narration.wav"
     narration_ok = bool(info["narration"])
@@ -1118,7 +1314,7 @@ def build_audio_track(
             mixed_mode = mode
             break
         except Exception as exc:  # noqa: BLE001
-            log.warning("Audio mix attempt '%s' failed: %s", mode, type(exc).__name__)
+            log.warning("Audio mix attempt '%s' failed: %s", mode, exc)
 
     if not mixed_mode or not out_wav.is_file() or out_wav.stat().st_size < 1024:
         return {"path": None, "script": script, "meta": _no_audio_meta(style, info, "Audio could not be assembled for this draft.")}
@@ -1135,6 +1331,7 @@ def build_audio_track(
         "scenes_total": info["scenes_total"],
         "music_style": style["id"],
         "music_label": style["label"],
+        "speed_shift": speed_shift,
         "gemini_tts": info["gemini_tts"],
         "local_tts": info["local_tts"],
         "duration_seconds": total,
