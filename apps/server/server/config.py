@@ -118,6 +118,28 @@ def audio_cache_dir() -> Path:
     return path
 
 
+def studio_drafts_dir() -> Path:
+    path = videos_dir() / "_studio_drafts"
+    path.mkdir(parents=True, exist_ok=True)
+    return path.resolve()
+
+
+def groq_api_key() -> str:
+    return _env("GROQ_API_KEY")
+
+
+def groq_model() -> str:
+    return _env("GROQ_MODEL", "llama-3.3-70b-versatile")
+
+
+def gemini_env_api_key() -> str:
+    return _env("GEMINI_API_KEY")
+
+
+def output_watch_dir() -> str:
+    return _env("OUTPUT_WATCH_DIR")
+
+
 def gemini_api_base() -> str:
     return _env("GEMINI_API_BASE", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
 
