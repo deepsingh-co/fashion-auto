@@ -1,0 +1,7 @@
+engine/node_modules
+engine/out
+engine/public/sky
+engine/public/tex
+*.raw.wav
+.DS_Store
+__pycache__/

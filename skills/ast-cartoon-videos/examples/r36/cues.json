@@ -1,0 +1,736 @@
+{
+ "fps": 30,
+ "frames": 2644,
+ "voice": "engine/public/r36/voice.mp3",
+ "bed": {
+  "file": "Drawing Something on the Walls (ES).mp3",
+  "search": "Epidemic: chill lo-fi happy (Drawing Something on the Walls)",
+  "gain_db": -17,
+  "duck": 0.5,
+  "segments": [
+   [
+    520,
+    554,
+    0.15
+   ],
+   [
+    975,
+    1187,
+    0.0
+   ],
+   [
+    1688,
+    1800,
+    1.6
+   ],
+   [
+    2005,
+    2035,
+    0.2
+   ]
+  ]
+ },
+ "cues": [
+  {
+   "f": 2,
+   "file": "Switch - sound effect - on and off - 320.mp3",
+   "gain_db": -8,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Switch   sound effect   on and off   320"
+  },
+  {
+   "f": 28,
+   "file": "soft woosh.mp3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 72,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 146,
+   "file": "ES_Old_Alarm_Clock_Ring.mp3",
+   "gain_db": 4,
+   "max_s": 1.95,
+   "search": "Epidemic: alarms clock old alarm clock ring"
+  },
+  {
+   "f": 205,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -8,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 240,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 262,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 283,
+   "file": "camera-shutter-187326.mp3",
+   "gain_db": -8,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: camera shutter 187326"
+  },
+  {
+   "f": 323,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 323,
+   "file": "Kopia av Clock Ticking Sound Effect.mp3",
+   "gain_db": -16,
+   "max_s": 4,
+   "search": "your SFX library / Epidemic: Kopia av Clock Ticking Sound Effect"
+  },
+  {
+   "f": 424,
+   "file": "Kopia av keyboard-typing-5997.mp3",
+   "gain_db": -14,
+   "max_s": 1.0,
+   "search": "your SFX library / Epidemic: Kopia av keyboard typing 5997"
+  },
+  {
+   "f": 446,
+   "file": "Kopia av MacKeyboardTypeStd PE262902.wav",
+   "gain_db": -14,
+   "max_s": 0.6,
+   "search": "your SFX library / Epidemic: Kopia av MacKeyboardTypeStd PE262902"
+  },
+  {
+   "f": 452,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 484,
+   "file": "casual-click-pop-ui-7-262127.mp3",
+   "gain_db": -8,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: casual click pop ui 7 262127"
+  },
+  {
+   "f": 524,
+   "file": "Sounds-Starter Sounds-Bass-Clean Bass Drop 04.wav",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Sounds Starter Sounds Bass Clean Bass Drop 04"
+  },
+  {
+   "f": 556,
+   "file": "Kopia av ES_Suction Pop 5 - SFX Producer.mp3",
+   "gain_db": -30,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Kopia av ES Suction Pop 5   SFX Producer"
+  },
+  {
+   "f": 556,
+   "file": "ES_Door_Creak_Swing_Wood.mp3",
+   "gain_db": -6,
+   "max_s": null,
+   "search": "Epidemic: doors creak swinging wood"
+  },
+  {
+   "f": 605,
+   "file": "surprise-sound-effect-99300.mp3",
+   "gain_db": -14,
+   "max_s": 1.2,
+   "search": "your SFX library / Epidemic: surprise sound effect 99300"
+  },
+  {
+   "f": 631,
+   "file": "soft woosh.mp3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 640,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 670,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 674,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 679,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 683,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 687,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 692,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 696,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 700,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 704,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 709,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 713,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 717,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 722,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 726,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 730,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 734,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 739,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 743,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 747,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 752,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 756,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 760,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 764,
+   "file": "Copy of Hit Slam Metal 04.wav",
+   "gain_db": -14,
+   "max_s": 1.0,
+   "search": "your SFX library / Epidemic: Copy of Hit Slam Metal 04"
+  },
+  {
+   "f": 766,
+   "file": "debris-break-253779.mp3",
+   "gain_db": -10,
+   "max_s": 1.5,
+   "search": "your SFX library / Epidemic: debris break 253779"
+  },
+  {
+   "f": 768,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -13,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 771,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -14,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 772,
+   "file": "small-rock-break-194553.mp3",
+   "gain_db": -14,
+   "max_s": 1.0,
+   "search": "your SFX library / Epidemic: small rock break 194553"
+  },
+  {
+   "f": 774,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -15,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 774,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 777,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -13,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 780,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -14,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 780,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -15,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 783,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 786,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -13,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 786,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -14,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 789,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -15,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 792,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -16,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 792,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -13,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 795,
+   "file": "pop-click-312649.mp3",
+   "gain_db": -14,
+   "max_s": 0.3,
+   "search": "your SFX library / Epidemic: pop click 312649"
+  },
+  {
+   "f": 845,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 975,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 982,
+   "file": "Kopia av Heavy object Hit and body thud sound effect.mp3",
+   "gain_db": -8,
+   "max_s": 1.5,
+   "search": "your SFX library / Epidemic: Kopia av Heavy object Hit and body thud sound effect"
+  },
+  {
+   "f": 984,
+   "file": "Sounds-Starter Sounds-Boom-Medium Cinematic Boom 14.wav",
+   "gain_db": -14,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Sounds Starter Sounds Boom Medium Cinematic Boom 14"
+  },
+  {
+   "f": 1067,
+   "file": "iphone 2nd notify.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: iphone 2nd notify"
+  },
+  {
+   "f": 1100,
+   "file": "pop-91931.mp3",
+   "gain_db": -14,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: pop 91931"
+  },
+  {
+   "f": 1118,
+   "file": "pop-91931.mp3",
+   "gain_db": -14,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: pop 91931"
+  },
+  {
+   "f": 1136,
+   "file": "pop-91931.mp3",
+   "gain_db": -14,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: pop 91931"
+  },
+  {
+   "f": 1187,
+   "file": "soft woosh.mp3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 1263,
+   "file": "marker-circle-6789.mp3",
+   "gain_db": -12,
+   "max_s": 0.5,
+   "search": "your SFX library / Epidemic: marker circle 6789"
+  },
+  {
+   "f": 1267,
+   "file": "marker-circle-6789.mp3",
+   "gain_db": -12,
+   "max_s": 0.5,
+   "search": "your SFX library / Epidemic: marker circle 6789"
+  },
+  {
+   "f": 1269,
+   "file": "marker-circle-6789.mp3",
+   "gain_db": -12,
+   "max_s": 0.5,
+   "search": "your SFX library / Epidemic: marker circle 6789"
+  },
+  {
+   "f": 1271,
+   "file": "marker-circle-6789.mp3",
+   "gain_db": -12,
+   "max_s": 0.5,
+   "search": "your SFX library / Epidemic: marker circle 6789"
+  },
+  {
+   "f": 1274,
+   "file": "marker-circle-6789.mp3",
+   "gain_db": -12,
+   "max_s": 0.5,
+   "search": "your SFX library / Epidemic: marker circle 6789"
+  },
+  {
+   "f": 1329,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 1418,
+   "file": "Kopia av ES_Suction Pop 5 - SFX Producer.mp3",
+   "gain_db": -8,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Kopia av ES Suction Pop 5   SFX Producer"
+  },
+  {
+   "f": 1448,
+   "file": "soft woosh.mp3",
+   "gain_db": -14,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 1506,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 1512,
+   "file": "Copy of Hit Slam Metal 01.wav",
+   "gain_db": -16,
+   "max_s": 0.6,
+   "search": "your SFX library / Epidemic: Copy of Hit Slam Metal 01"
+  },
+  {
+   "f": 1541,
+   "file": "Copy of Hit Slam Metal 01.wav",
+   "gain_db": -16,
+   "max_s": 0.6,
+   "search": "your SFX library / Epidemic: Copy of Hit Slam Metal 01"
+  },
+  {
+   "f": 1571,
+   "file": "Copy of Hit Slam Metal 01.wav",
+   "gain_db": -16,
+   "max_s": 0.6,
+   "search": "your SFX library / Epidemic: Copy of Hit Slam Metal 01"
+  },
+  {
+   "f": 1600,
+   "file": "Kopia av Heavy object Hit and body thud sound effect.mp3",
+   "gain_db": -9,
+   "max_s": 1.2,
+   "search": "your SFX library / Epidemic: Kopia av Heavy object Hit and body thud sound effect"
+  },
+  {
+   "f": 1603,
+   "file": "ES_Metal_Sheet_Thin_Wobble.mp3",
+   "gain_db": -8,
+   "max_s": 2.0,
+   "search": "Epidemic: metal movement sheet thin wobble"
+  },
+  {
+   "f": 1657,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 1688,
+   "file": "money counter .mp3",
+   "gain_db": -12,
+   "max_s": 3.5,
+   "search": "your SFX library / Epidemic: money counter"
+  },
+  {
+   "f": 1688,
+   "file": "Sounds-Starter Sounds-Boom-Strong Epic Boom 03.wav",
+   "gain_db": -14,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Sounds Starter Sounds Boom Strong Epic Boom 03"
+  },
+  {
+   "f": 1802,
+   "file": "LowWhoosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: LowWhoosh"
+  },
+  {
+   "f": 1830,
+   "file": "chime-74910.mp3",
+   "gain_db": -16,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: chime 74910"
+  },
+  {
+   "f": 1901,
+   "file": "shine-11-268907.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: shine 11 268907"
+  },
+  {
+   "f": 1948,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 2011,
+   "file": "gun-scope-zoom-in-106101.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: gun scope zoom in 106101"
+  },
+  {
+   "f": 2095,
+   "file": "camera-shutter-187326.mp3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: camera shutter 187326"
+  },
+  {
+   "f": 2125,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  },
+  {
+   "f": 2239,
+   "file": "Sounds-Starter Sounds-Slide-Hard Slide 01 - Short 04.wav",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Sounds Starter Sounds Slide Hard Slide 01   Short 04"
+  },
+  {
+   "f": 2300,
+   "file": "casual-click-pop-ui-10-262126.mp3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: casual click pop ui 10 262126"
+  },
+  {
+   "f": 2352,
+   "file": "click-buttons-ui-menu-sounds-effects-button-7-203601.mp3",
+   "gain_db": -8,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: click buttons ui menu sounds effects button 7 203601"
+  },
+  {
+   "f": 2380,
+   "file": "Kopia av Bell ding.MP3",
+   "gain_db": -10,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Kopia av Bell ding.MP3"
+  },
+  {
+   "f": 2423,
+   "file": "Riser.wav",
+   "gain_db": -16,
+   "max_s": 3.0,
+   "search": "your SFX library / Epidemic: Riser"
+  },
+  {
+   "f": 2513,
+   "file": "partypopper-92822.mp3",
+   "gain_db": -6,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: partypopper 92822"
+  },
+  {
+   "f": 2513,
+   "file": "Sounds-Starter Sounds-Boom-Strong Epic Boom 03.wav",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: Sounds Starter Sounds Boom Strong Epic Boom 03"
+  },
+  {
+   "f": 2532,
+   "file": "soft woosh.mp3",
+   "gain_db": -12,
+   "max_s": null,
+   "search": "your SFX library / Epidemic: soft woosh"
+  }
+ ],
+ "fade_out_s": 1.2
+}
