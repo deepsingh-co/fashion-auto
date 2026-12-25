@@ -430,16 +430,40 @@ def tts_model_candidates(api_key: str, preferred: str | None = None) -> list[str
     return ordered
 
 
-def _tts_prompt(text: str, language: str) -> str:
-    if language == "Hinglish":
+def _tts_prompt(
+    text: str,
+    language: str,
+    voice_accent: str = "",
+    voice_tone: str = "",
+) -> str:
+    accent = (voice_accent or "").strip()
+    tone = (voice_tone or "").strip().lower()
+    tone_phrase = {
+        "conversational": "warm, natural, conversational",
+        "dramatic": "intense, suspenseful, documentary-style",
+        "energetic": "bright, energetic, fast-paced creator",
+        "calm": "calm, measured, soothing editorial",
+        "witty": "playful, clever, expressive",
+    }.get(tone, "warm, natural, conversational")
+    if language == "Hinglish" or accent.lower() == "hinglish":
         style = (
-            "Speak in a warm, natural Hinglish voice - Hindi words in Roman script mixed with everyday English - "
-            "like a friendly Indian short-form video narrator talking straight to the viewer. Keep a lively, clear pace."
+            f"Speak in a {tone_phrase} Hinglish voice - Hindi words in Roman script mixed with everyday English - "
+            "like a friendly Indian short-form video narrator talking straight to the viewer. Keep a clear pace."
+        )
+    elif accent.lower() in {"en-in", "indian english", "english (india)"}:
+        style = (
+            f"Speak in a {tone_phrase} Indian English accent like a sharp short-form video narrator "
+            "talking straight to the viewer. Keep a clear pace."
+        )
+    elif accent.lower() in {"en-gb", "british english", "english (uk)"}:
+        style = (
+            f"Speak in a {tone_phrase} British English accent like a polished short-form video narrator "
+            "talking straight to the viewer. Keep a clear pace."
         )
     else:
         style = (
-            "Speak in a warm, natural, conversational English voice like a short-form video narrator "
-            "talking straight to the viewer. Keep a lively, clear pace."
+            f"Speak in a {tone_phrase} American English accent like a short-form video narrator "
+            "talking straight to the viewer. Keep a clear pace."
         )
     return f"{style} Say exactly this line and nothing else:\n{text}"
 
@@ -475,6 +499,9 @@ def synthesize_speech(
     text: str,
     language: str = "English",
     model: str | None = None,
+    voice_name: str | None = None,
+    voice_accent: str = "",
+    voice_tone: str = "",
 ) -> dict:
     """Generate one narration clip with Gemini TTS.
 
@@ -489,11 +516,12 @@ def synthesize_speech(
     if len(line) > 900:
         line = line[:900].rsplit(" ", 1)[0]
     active_model = (model or "").strip() or config.gemini_tts_model()
-    voice = config.gemini_tts_voice()
+    requested_voice = (voice_name or "").strip()
+    voice = requested_voice if requested_voice in TTS_VOICES else config.gemini_tts_voice()
     if voice not in TTS_VOICES:
         voice = "Kore"
     payload = {
-        "contents": [{"role": "user", "parts": [{"text": _tts_prompt(line, language)}]}],
+        "contents": [{"role": "user", "parts": [{"text": _tts_prompt(line, language, voice_accent, voice_tone)}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
@@ -656,24 +684,52 @@ def _language_rules(language: str) -> str:
     return "Write every viewer-facing line in clear, conversational English."
 
 
-def build_script_system_prompt(skill: dict, language: str) -> str:
+def _duration_bounds(skill: dict, target_duration: int | None = None) -> tuple[float, float, int, int]:
+    """Compute (min_dur, max_dur, min_scenes, max_scenes) honoring user length choice."""
+    if target_duration and 10 <= int(target_duration) <= 300:
+        t = float(target_duration)
+        lo_d = max(10.0, t * 0.85)
+        hi_d = min(300.0, t * 1.12)
+        if t <= 35:
+            return lo_d, hi_d, 4, 6
+        if t <= 65:
+            return lo_d, hi_d, 6, 9
+        if t <= 100:
+            return lo_d, hi_d, 8, 12
+        return lo_d, hi_d, 10, 15
     lo_d, hi_d = skill["duration_range_seconds"]
     lo_s, hi_s = skill["scene_count_range"]
+    return float(lo_d), float(hi_d), int(lo_s), int(hi_s)
+
+
+def build_script_system_prompt(
+    skill: dict,
+    language: str,
+    *,
+    target_duration: int | None = None,
+    voice_tone: str = "",
+    voice_accent: str = "",
+) -> str:
+    lo_d, hi_d, lo_s, hi_s = _duration_bounds(skill, target_duration)
     scene_rule = (
         f"Use exactly {lo_s} scenes." if lo_s == hi_s else f"Use between {lo_s} and {hi_s} scenes."
     )
+    tone_line = f"- Voiceover tone: {voice_tone.strip()}.\n" if voice_tone and voice_tone.strip() else ""
+    accent_line = f"- Voiceover accent/region: {voice_accent.strip()}.\n" if voice_accent and voice_accent.strip() else ""
+    target_note = f" Aim close to {int(target_duration)} seconds total." if target_duration else ""
     return (
         f"{skill['gemini_system_prompt'].strip()}\n\n"
         "GLOBAL OUTPUT CONTRACT\n"
-        f"- Video format: vertical {skill['aspect_ratio']}, total length between {int(lo_d)} and {int(hi_d)} seconds. {scene_rule}\n"
+        f"- Video format: vertical {skill['aspect_ratio']}, total length between {int(lo_d)} and {int(hi_d)} seconds.{target_note} {scene_rule}\n"
         f"- {_language_rules(language)}\n"
+        f"{tone_line}{accent_line}"
         "- Return ONLY JSON matching the provided schema.\n"
         "- Field limits (hard limits): badge <= 26 characters; headline <= 58 characters; "
-        "narration <= 190 characters; caption <= 105 characters; visual_cue <= 150 characters.\n"
+        "narration <= 220 characters; caption <= 105 characters; visual_cue <= 150 characters.\n"
         "- 'headline' is the big on-screen text for the scene — short, punchy, readable in 2–3 seconds.\n"
         "- 'narration' is the spoken-style explanation for that scene. It is read aloud by a voice-over at a natural "
         "pace, so keep it to about 2–2.5 words per second of that scene's duration (roughly 9–12 words for a 4-second "
-        "scene) and never more than 190 characters.\n"
+        "scene) and never more than 220 characters.\n"
         "- 'caption' is a condensed subtitle line shown in the lower third.\n"
         "- 'visual_cue' describes the on-screen motion/graphic idea for the editor.\n"
         "- 'badge' is a short uppercase label for the scene (e.g. THE HOOK, STEP 02, EVIDENCE).\n"
@@ -684,32 +740,32 @@ def build_script_system_prompt(skill: dict, language: str) -> str:
 
 # ── Normalisation ───────────────────────────────────────────────────────────
 
-def normalize_script(skill: dict, raw: dict, fallback_title: str = "") -> dict:
+def normalize_script(skill: dict, raw: dict, fallback_title: str = "", target_duration: int | None = None) -> dict:
     scenes_raw = raw.get("scenes")
     if not isinstance(scenes_raw, list) or len(scenes_raw) < 2:
         raise GeminiError("Gemini returned an incomplete storyboard. Please try again.")
-    scenes_raw = scenes_raw[:12]
+    scenes_raw = scenes_raw[:16]
 
     cleaned: list[dict] = []
     for i, item in enumerate(scenes_raw, start=1):
         if not isinstance(item, dict):
             continue
         headline = _clean(item.get("headline"), 66)
-        narration = _clean(item.get("narration"), 220)
+        narration = _clean(item.get("narration"), 240)
         caption = _clean(item.get("caption"), 120)
         if not headline and not narration:
             continue
         if not headline:
             headline = _clean(narration, 58)
         if not narration:
-            narration = _clean(caption or headline, 190)
+            narration = _clean(caption or headline, 220)
         if not caption:
             caption = _clean(narration, 105)
         try:
             duration = float(item.get("duration_seconds") or 4)
         except (TypeError, ValueError):
             duration = 4.0
-        duration = max(1.5, min(duration, 15.0))
+        duration = max(1.5, min(duration, 28.0))
         cleaned.append(
             {
                 "index": i,
@@ -724,14 +780,17 @@ def normalize_script(skill: dict, raw: dict, fallback_title: str = "") -> dict:
     if len(cleaned) < 2:
         raise GeminiError("Gemini returned an incomplete storyboard. Please try again.")
 
-    # Fit total duration into the skill's range by proportional scaling.
-    lo_d, hi_d = skill["duration_range_seconds"]
+    # Fit total duration into the target or skill range by proportional scaling.
+    lo_d, hi_d, _lo_s, _hi_s = _duration_bounds(skill, target_duration)
     total = sum(s["duration_seconds"] for s in cleaned)
-    target = min(max(total, lo_d), hi_d)
-    if abs(target - total) > 0.15 and total > 0:
+    if target_duration:
+        target = float(target_duration)
+    else:
+        target = min(max(total, lo_d), hi_d)
+    if abs(target - total) > 0.5 and total > 0:
         factor = target / total
         for s in cleaned:
-            s["duration_seconds"] = round(max(1.5, s["duration_seconds"] * factor), 2)
+            s["duration_seconds"] = round(max(1.5, min(s["duration_seconds"] * factor, 28.0)), 2)
         total = sum(s["duration_seconds"] for s in cleaned)
 
     cursor = 0.0
@@ -791,17 +850,28 @@ def generate_script(
     reference_context: str | None = None,
     model: str | None = None,
 ) -> dict:
-    system_prompt = build_script_system_prompt(skill, project["language"])
+    target_duration = project.get("target_duration")
+    voice_tone = str(project.get("voice_tone") or "")
+    voice_accent = str(project.get("voice_accent") or "")
+    system_prompt = build_script_system_prompt(
+        skill,
+        project["language"],
+        target_duration=target_duration,
+        voice_tone=voice_tone,
+        voice_accent=voice_accent,
+    )
     user_text = (
         f"Create a storyboard for this topic.\n"
         f"Topic title: {project['title']}\n"
         f"Target language: {project['language']}\n"
         f"Skill: {skill['name']}\n"
-        f"{_reference_block(reference_context)}\n"
+        + (f"Target duration: {int(target_duration)} seconds\n" if target_duration else "")
+        + (f"Tone: {voice_tone}\n" if voice_tone else "")
+        + f"{_reference_block(reference_context)}\n"
         "Return the complete storyboard JSON now."
     )
     raw = _generate_json(api_key, system_prompt, user_text, SCRIPT_SCHEMA, temperature=0.85, model=model)
-    return normalize_script(skill, raw, project["title"])
+    return normalize_script(skill, raw, project["title"], target_duration=target_duration)
 
 
 def revise_script(
@@ -813,7 +883,16 @@ def revise_script(
     reference_context: str | None = None,
     model: str | None = None,
 ) -> dict:
-    system_prompt = build_script_system_prompt(skill, project["language"])
+    target_duration = project.get("target_duration")
+    voice_tone = str(project.get("voice_tone") or "")
+    voice_accent = str(project.get("voice_accent") or "")
+    system_prompt = build_script_system_prompt(
+        skill,
+        project["language"],
+        target_duration=target_duration,
+        voice_tone=voice_tone,
+        voice_accent=voice_accent,
+    )
     user_text = (
         f"Revise the storyboard below for the topic: {project['title']}.\n"
         f"Target language: {project['language']}\n"
@@ -825,7 +904,7 @@ def revise_script(
         "Return the complete revised storyboard JSON."
     )
     raw = _generate_json(api_key, system_prompt, user_text, SCRIPT_SCHEMA, temperature=0.6, model=model)
-    return normalize_script(skill, raw, project["title"])
+    return normalize_script(skill, raw, project["title"], target_duration=target_duration)
 
 
 def generate_seo(api_key: str, skill: dict, project: dict, script: dict, model: str | None = None) -> dict:
@@ -849,3 +928,73 @@ def generate_seo(api_key: str, skill: dict, project: dict, script: dict, model: 
     )
     raw = _generate_json(api_key, system_prompt, user_text, SEO_SCHEMA, temperature=0.7, model=model)
     return normalize_seo(raw, project["title"])
+
+
+def build_gemini_video_prompt(
+    skill: dict,
+    *,
+    title: str,
+    language: str,
+    script: dict,
+    seo: dict | None = None,
+    voice_name: str = "Kore",
+    voice_accent: str = "",
+    voice_tone: str = "",
+    target_duration: int | None = None,
+    include_music: bool = True,
+    copy_name: str = "",
+) -> str:
+    """Build a complete, copy-paste-ready Mega Prompt formatted strictly to the skill."""
+    scenes = script.get("scenes") or []
+    total = int(round(float(script.get("total_duration") or target_duration or 30)))
+    brand = (copy_name or script.get("copy_name") or "").strip()
+    tags = " ".join(f"#{t}" for t in ((seo or {}).get("tags") or [])[:10])
+    scene_lines: list[str] = []
+    for idx, s in enumerate(scenes, start=1):
+        start = float(s.get("start") or 0)
+        end = float(s.get("end") or (start + float(s.get("duration_seconds") or 4)))
+        scene_lines.append(
+            f"Scene {idx} ({start:.1f}s–{end:.1f}s) [{s.get('badge', f'SCENE {idx:02d}')}]\n"
+            f"  On-screen headline: {s.get('headline', '')}\n"
+            f"  Voiceover narration: {s.get('narration', '')}\n"
+            f"  Subtitle caption: {s.get('caption', '')}\n"
+            f"  Visual / camera / motion cue: {s.get('visual_cue', '')}"
+        )
+    audio_note = (
+        f"Voiceover: {voice_name} ({voice_accent or language}, {voice_tone or 'Conversational'} tone). "
+        + ("Include subtle style-matched background music/SFX ducked under narration." if include_music else "Voiceover only, clean background with no music.")
+    )
+    style_summary = re.sub(r"\s+", " ", str(skill.get("tagline") or skill.get("description") or "")).strip()
+    pacing = str(skill.get("pacing_rules") or "").strip()
+    lines = [
+        "=== MEGA VIDEO GENERATION PROMPT ===",
+        f"Format: {total}-second {skill.get('aspect_ratio', '9:16')} video with synchronized audio.",
+        f"Exact Skill Format: {skill['name']} ({skill['id']}) — {style_summary}",
+        f"Topic / Title: {title}",
+    ]
+    if brand:
+        lines.append(f"Copy / Brand Name (watermark / sign-off): {brand}")
+    lines.extend([
+        f"Language: {language}",
+        f"Audio Direction: {audio_note}",
+    ])
+    if pacing:
+        lines.append(f"Pacing Rules: {pacing}")
+    lines.append("")
+    lines.append("EXACT SKILL STYLE GUIDELINES (follow strictly):")
+    lines.append(str(skill.get("gemini_system_prompt") or "").strip()[:1800])
+    lines.append("")
+    if script.get("hook"):
+        lines.append(f"OPENING HOOK: {script['hook']}")
+    lines.append("SCENE-BY-SCENE SCRIPT & VISUAL CUES:")
+    lines.extend(scene_lines)
+    if script.get("cta"):
+        lines.append(f"CLOSING CTA: {script['cta']}")
+    if seo and seo.get("seo_title"):
+        lines.append("")
+        lines.append(f"SEO Title: {seo['seo_title']}")
+    if tags:
+        lines.append(f"Hashtags: {tags}")
+    lines.append("")
+    lines.append("Output a polished video matching the exact skill visual grammar above, with crisp typography, smooth motion transitions, readable captions, and synchronized voiceover + sound.")
+    return "\n".join(lines)
