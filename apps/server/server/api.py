@@ -96,6 +96,17 @@ class SkillGitHubIn(BaseModel):
     slug: str | None = Field(default=None, max_length=60)
 
 
+class StudioPromptIn(BaseModel):
+    skill_id: str = Field(min_length=1, max_length=60)
+    title: str = Field(min_length=3, max_length=140)
+    language: str = Field(default="English", max_length=24)
+    target_duration: int = Field(default=30, ge=15, le=240)
+    copy_name: str = Field(default="", max_length=60)
+    target_tool: str = Field(default="gemini", max_length=24)
+    notes: str = Field(default="", max_length=400)
+    use_ai: bool = False
+
+
 class StudioGenerateIn(BaseModel):
     skill_id: str = Field(min_length=1, max_length=60)
     title: str = Field(min_length=3, max_length=140)
@@ -627,6 +638,21 @@ def create_app() -> FastAPI:
         if not row:
             raise HTTPException(status_code=404, detail="Generation not found.")
         return studio.serialize_generation(row)
+
+    @app.post("/api/studio/prompt")
+    def studio_prompt(payload: StudioPromptIn, request: Request, ctx: auth.AuthContext = Depends(writer)):
+        security.check_rate_limit(_client_ip(request), "studio_prompt", 40, 60)
+        return studio.build_detailed_prompt(
+            ctx.user["id"],
+            skill_id=payload.skill_id,
+            title=payload.title,
+            language=payload.language,
+            target_duration=payload.target_duration,
+            copy_name=payload.copy_name,
+            target_tool=payload.target_tool,
+            notes=payload.notes,
+            use_ai=payload.use_ai,
+        )
 
     @app.post("/api/studio/generate", status_code=201)
     def studio_generate(payload: StudioGenerateIn, request: Request, ctx: auth.AuthContext = Depends(writer)):
