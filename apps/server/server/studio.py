@@ -560,3 +560,203 @@ def render_generation_to_project(user_id: int, gen_id: int, alert_method: str = 
     )
     projects.start_draft_generation(project_id, initial_script=script if script.get("scenes") else None)
     return db.query_one("SELECT * FROM projects WHERE id=?", (project_id,))
+
+
+_TARGET_TOOL_NOTES = {
+    "gemini": (
+        "Target Tool: Google Gemini / Veo\n"
+        "- Paste this entire prompt directly into gemini.google.com/app (Video generation).\n"
+        "- Keep timing cues tight and emphasize clear subject framing, smooth camera motion, and on-screen text placement."
+    ),
+    "sora": (
+        "Target Tool: OpenAI Sora\n"
+        "- Emphasize cinematic lighting, continuous camera choreography, realistic textures, and diegetic sound design."
+    ),
+    "kling": (
+        "Target Tool: Kling AI\n"
+        "- Describe concrete subject motion, depth of field, camera push/pan speed, and crisp foreground-to-background separation."
+    ),
+    "universal": (
+        "Target Tool: Any AI Video Generator (Gemini / Veo / Sora / Kling / Runway)\n"
+        "- Follow the scene timing, visual grammar, typography, and pacing strictly from start to finish."
+    ),
+}
+
+
+def build_detailed_prompt(
+    user_id: int,
+    *,
+    skill_id: str,
+    title: str,
+    language: str = "English",
+    target_duration: int = 30,
+    copy_name: str = "",
+    target_tool: str = "gemini",
+    notes: str = "",
+    use_ai: bool = False,
+) -> dict:
+    """Build a detailed, copy-ready video generation prompt from the selected skill.
+
+    When ``use_ai`` is False (default), returns an instant skill-grounded blueprint
+    prompt using the skill's actual ``SKILL.md`` / ``config.json`` rules without
+    requiring an API key or slow TTS/video rendering. When ``use_ai`` is True, calls
+    the user's Gemini key (or server Groq key) to write a full scene-by-scene script
+    and SEO copy first — still skipping TTS/FFmpeg so it returns fast.
+    """
+    skill = skills.get_skill(skill_id)
+    if not skill:
+        raise StudioError("Selected skill was not found in skills/.")
+    clean_title = re.sub(r"\s+", " ", str(title or "")).strip()
+    if len(clean_title) < 3:
+        raise StudioError("Enter a video topic or title of at least 3 characters.")
+    clean_copy = re.sub(r"\s+", " ", str(copy_name or "")).strip()[:60]
+    clean_notes = re.sub(r"\s+", " ", str(notes or "")).strip()[:400]
+    clean_lang = "Hinglish" if str(language or "").strip().lower() == "hinglish" else "English"
+    clean_tool = str(target_tool or "gemini").strip().lower()
+    if clean_tool not in _TARGET_TOOL_NOTES:
+        clean_tool = "universal"
+    duration = int(target_duration or 30)
+    if duration not in ALLOWED_LENGTHS:
+        duration = max(15, min(duration, 240))
+
+    aspect = str(skill.get("aspect_ratio") or "9:16")
+    res = skill.get("resolution") or [1080, 1920]
+    res_label = f"{res[0]}x{res[1]}" if isinstance(res, (list, tuple)) and len(res) >= 2 else "1080x1920"
+    style_summary = re.sub(r"\s+", " ", str(skill.get("tagline") or skill.get("description") or "")).strip()
+    pacing = str(skill.get("pacing_rules") or "").strip()
+    cues = [str(c).strip() for c in (skill.get("sample_cues") or []) if str(c).strip()]
+    skill_rules = str(skill.get("gemini_system_prompt") or "").strip()[:3200]
+
+    # Optionally generate a full scene-by-scene script with Gemini/Groq (no audio/render)
+    if use_ai:
+        gem_payload = store.get_payload(user_id, "gemini") or {}
+        gem_key = str(gem_payload.get("api_key") or "").strip() or config.gemini_env_api_key()
+        groq_key = config.groq_api_key()
+        if not gem_key and not groq_key:
+            raise StudioError("Connect a Gemini API key first (click 'Gemini Key' in the top bar) to write an AI script — or use 'Generate Detailed Prompt' for an instant prompt.")
+        script, seo, provider = _generate_script_and_seo(
+            gem_key,
+            skill,
+            clean_title,
+            clean_lang,
+            duration,
+            reference_context=clean_notes or None,
+        )
+        if clean_copy:
+            script["copy_name"] = clean_copy
+        prompt_text = gemini.build_gemini_video_prompt(
+            skill,
+            title=clean_title,
+            language=clean_lang,
+            script=script,
+            seo=seo,
+            target_duration=duration,
+            include_music=True,
+            copy_name=clean_copy,
+        )
+        prompt_text = _TARGET_TOOL_NOTES[clean_tool] + "\n\n" + prompt_text
+        if clean_notes:
+            prompt_text += f"\n\nExtra Creative Direction:\n{clean_notes}"
+        tags = seo.get("tags") or []
+        return {
+            "mode": "ai",
+            "provider": provider,
+            "skill_id": skill["id"],
+            "skill_name": skill["name"],
+            "title": clean_title,
+            "language": clean_lang,
+            "target_duration": duration,
+            "target_tool": clean_tool,
+            "copy_name": clean_copy,
+            "prompt": prompt_text,
+            "script": script,
+            "seo": seo,
+            "hashtags": [f"#{t}" for t in tags],
+            "hashtags_text": " ".join(f"#{t}" for t in tags),
+        }
+
+    # Instant skill-grounded blueprint prompt (zero API key required)
+    scene_count = 4 if duration <= 30 else 6 if duration <= 60 else 8 if duration <= 90 else 10
+    seg_len = round(duration / scene_count, 1)
+    beats = [
+        ("HOOK", "Stop the scroll immediately with a bold visual contrast, big on-screen statement, and one curiosity question."),
+        ("SETUP", "Establish the core subject and why the viewer should care right now using clean skill-matched framing."),
+        ("POINT 1", "Deliver the first key fact or story beat with dynamic visual movement and crisp 3-5 word captions."),
+        ("POINT 2", "Build momentum with a visual comparison, zoom/reveal, or concrete example."),
+        ("TWIST / PROOF", "Show the surprising insight, number, or turning point with strong audio emphasis."),
+        ("PAYOFF", "Tie the core lesson together cleanly with high-impact typography and motion."),
+        ("DETAIL", "Add a second concrete takeaway or mini-example matching the skill's visual rhythm."),
+        ("ESCALATION", "Raise the stakes or summarize the before-vs-after transformation."),
+        ("RECAP", "Flash a fast visual recap of the main points with synchronized beats."),
+        ("CTA", "Close with a punchy takeaway line, clean brand sign-off, and subtle subscribe/follow cue."),
+    ]
+    scene_lines: list[str] = []
+    cursor = 0.0
+    for i in range(scene_count):
+        end = duration if i == scene_count - 1 else round(cursor + seg_len, 1)
+        label, desc = beats[i] if i < len(beats) - 1 else beats[-1]
+        if i == scene_count - 1:
+            label, desc = beats[-1]
+        cue_hint = cues[i % len(cues)] if cues else "Clean motion graphic matching skill style"
+        scene_lines.append(
+            f"Scene {i + 1} ({cursor:.1f}s–{end:.1f}s) [{label}]\n"
+            f"  Goal: {desc}\n"
+            f"  Visual / camera cue: {cue_hint}\n"
+            f"  On-screen text: Short punchy headline (3–6 words max), high contrast, easy to read on mobile.\n"
+            f"  Voiceover pacing: Natural, crisp delivery in {clean_lang} (~{max(10, int(seg_len * 2.4))} words)."
+        )
+        cursor = end
+
+    parts = [
+        "=== DETAILED VIDEO GENERATION PROMPT ===",
+        _TARGET_TOOL_NOTES[clean_tool],
+        "",
+        f"Topic / Title: {clean_title}",
+        f"Skill Format: {skill['name']} (`skills/{skill['id']}`)",
+        f"Format & Dimensions: {duration} seconds · {aspect} ({res_label})",
+        f"Language: {clean_lang}",
+    ]
+    if clean_copy:
+        parts.append(f"Channel / Watermark Name: {clean_copy}")
+    if style_summary:
+        parts.append(f"Style Summary: {style_summary}")
+    if pacing:
+        parts.append(f"Pacing Rules: {pacing}")
+    if clean_notes:
+        parts.append(f"Custom Direction / Notes: {clean_notes}")
+    parts.append("")
+    parts.append("STRICT SKILL RULES & VISUAL GRAMMAR (follow every detail):")
+    parts.append(skill_rules if skill_rules else style_summary or "Keep visuals bold, clean, high-contrast, and editorial.")
+    parts.append("")
+    if cues:
+        parts.append("Signature Visual Cues:")
+        for c in cues:
+            parts.append(f"- {c}")
+        parts.append("")
+    parts.append(f"SCENE-BY-SCENE BLUEPRINT ({scene_count} scenes, {duration}s total):")
+    parts.extend(scene_lines)
+    parts.extend([
+        "",
+        "AUDIO & FINISHING:",
+        f"- Generate clear, expressive {clean_lang} voiceover synced strictly to each scene timestamp.",
+        "- Layer subtle, style-matched background music and clean transition SFX ducked under the voice.",
+        "- Burn in clean, readable captions matching the skill's typography and color palette.",
+        "- Avoid generic stock transitions, cluttered text walls, or watermarks other than the channel name above.",
+    ])
+
+    return {
+        "mode": "blueprint",
+        "provider": "skill-template",
+        "skill_id": skill["id"],
+        "skill_name": skill["name"],
+        "title": clean_title,
+        "language": clean_lang,
+        "target_duration": duration,
+        "target_tool": clean_tool,
+        "copy_name": clean_copy,
+        "prompt": "\n".join(parts),
+        "script": None,
+        "seo": None,
+        "hashtags": [],
+        "hashtags_text": "",
+    }
