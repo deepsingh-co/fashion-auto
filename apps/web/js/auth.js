@@ -41,28 +41,10 @@
       '<span class="google-g" aria-hidden="true">G</span><span>Continue with Google</span>' +
       '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
       "</a>" +
-      '<button type="button" class="btn btn-ghost btn-lg" id="landing-create-free">' + ui.icon("sparkles") + '<span class="btn-label">Start Online Clip (Free)</span></button>' +
       "</div>" +
-      '<span class="hint" id="google-hint">' + (configured ? "Secure OAuth 2.0 with PKCE. No passwords, no demo bypass." : "Google OAuth is not configured yet — click the button or follow the setup steps below.") + "</span>";
+      '<span class="hint" id="google-hint">' + (configured ? "Sign in to update skills and generate detailed prompts." : "Google OAuth is not configured yet — click the button or follow the setup steps below.") + "</span>";
 
     const setupBox = document.getElementById("landing-setup");
-    const freeBtn = document.getElementById("landing-create-free");
-    if (freeBtn) {
-      freeBtn.addEventListener("click", function () {
-        if (configured) {
-          ui.toast("Sign in with Google to generate your script, voiceover, and free Gemini video prompt.", "info", 4500);
-          const signEl = document.getElementById("google-signin");
-          if (signEl) { signEl.focus(); }
-        } else {
-          showAuthError("Sign in first to use Create a Video (Free). Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env, then restart RePlace.");
-          if (setupBox) {
-            setupBox.classList.remove("hidden");
-            setupBox.classList.add("is-highlight");
-            window.setTimeout(function () { setupBox.classList.remove("is-highlight"); }, 3600);
-          }
-        }
-      });
-    }
     const signin = document.getElementById("google-signin");
     if (signin) {
       signin.addEventListener("click", function (event) {
@@ -174,9 +156,6 @@
     hideLanding();
     showAuthError("");
     await window.RP.app.start(me, onboarding);
-    if (!me.gemini.configured) {
-      openGeminiModal(true);
-    }
   }
 
   async function logout() {
@@ -466,22 +445,23 @@
     chip.classList.toggle("ok", connected);
     chip.classList.toggle("warn", !connected);
     chip.innerHTML = connected
-      ? ui.icon("key") + '<span class="gemini-chip-text">Gemini connected</span>'
-      : ui.icon("key") + '<span class="gemini-chip-text">Connect Gemini key</span>';
-    chip.setAttribute("aria-label", connected ? "Gemini key connected — manage" : "Connect your Gemini API key");
+      ? ui.icon("key") + '<span class="gemini-chip-text">Gemini ready</span>'
+      : ui.icon("key") + '<span class="gemini-chip-text">Gemini key (optional)</span>';
+    chip.setAttribute("aria-label", connected ? "Gemini key connected — manage" : "Connect optional Gemini API key");
     chip.onclick = function () {
-      if (connected) {
-        openGeminiModal(false);
-      } else {
-        openGeminiModal(true);
-      }
+      openGeminiModal(false);
     };
     const avatar = document.getElementById("topbar-avatar");
-    avatar.textContent = ui.initials(me.user.name, me.user.email);
+    if (avatar) {
+      avatar.textContent = ui.initials(me.user.name, me.user.email);
+      avatar.title = (me.user.name || "") + (me.user.email ? " (" + me.user.email + ")" : "");
+    }
     const userChip = document.getElementById("user-chip");
-    userChip.innerHTML =
-      '<span class="avatar crimson" aria-hidden="true">' + ui.esc(ui.initials(me.user.name, me.user.email)) + "</span>" +
-      '<span class="user-chip-text"><span class="user-chip-name">' + ui.esc(me.user.name || "Signed in") + '</span><span class="user-chip-mail">' + ui.esc(me.user.email) + "</span></span>";
+    if (userChip) {
+      userChip.innerHTML =
+        '<span class="avatar crimson" aria-hidden="true">' + ui.esc(ui.initials(me.user.name, me.user.email)) + "</span>" +
+        '<span class="user-chip-text"><span class="user-chip-name">' + ui.esc(me.user.name || "Signed in") + '</span><span class="user-chip-mail">' + ui.esc(me.user.email) + "</span></span>";
+    }
   }
 
   window.RP.auth = {
