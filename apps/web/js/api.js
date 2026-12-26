@@ -112,6 +112,7 @@
     deleteSkill: function (id) { return del("/api/skills/" + encodeURIComponent(id)); },
 
     studioOptions: function () { return get("/api/studio/options"); },
+    studioPrompt: function (payload) { return post("/api/studio/prompt", payload); },
     studioGenerations: function () { return get("/api/studio/generations"); },
     studioGenerate: function (payload) { return post("/api/studio/generate", payload); },
     respeedGeneration: function (id, speedShift) { return post("/api/studio/generations/" + encodeURIComponent(id) + "/respeed", { speed_shift: speedShift }); },
