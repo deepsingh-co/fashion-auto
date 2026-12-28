@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RePlace — 16 AI Video Skills &amp; Local Studio</title>
+  <meta name="description" content="Everything can be replaced, but not RePlace. Free open-source creator video skills hub and local AI video studio." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+/* RePlace v2.0 — Locked Editorial Cream & Crimson Design System
+   ZERO purple or neon gradients anywhere. */
+
+:root {
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --surface-alt: #F3EEE6;
+  --ink: #18181B;
+  --ink-muted: #52525B;
+  --border: #18181B;
+  --border-soft: #E4DED3;
+  --crimson: #DC2626;
+  --crimson-dark: #B91C1C;
+  --amber: #D97706;
+  --amber-soft: #FEF3C7;
+  --green: #16A34A;
+  --green-soft: #DCFCE7;
+  --red-soft: #FEE2E2;
+  --shadow: 4px 4px 0px #18181B;
+  --shadow-sm: 2px 2px 0px #18181B;
+  --radius: 10px;
+  --radius-sm: 7px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code, pre, .mono-label, .mono-url, .mono-chip {
+  font-family: var(--font-mono);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+
+.text-crimson { color: var(--crimson); }
+.muted-text { color: var(--ink-muted); font-size: 13.5px; margin: 4px 0 0; }
+
+/* ── Navbar ─────────────────────────────────────────────────────────────── */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+  border-bottom: 2px solid var(--border);
+}
+
+.nav-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  background: var(--crimson);
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 20px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brand-name {
+  font-weight: 900;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.06em;
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.nav-tab {
+  appearance: none;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-tab:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.nav-tab.active {
+  background: var(--crimson);
+  color: #FFFFFF;
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.badge-count {
+  background: var(--amber-soft);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mobile-only { display: none; }
+
+.mobile-drawer {
+  border-top: 1.5px solid var(--border);
+  background: var(--surface);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mobile-tab {
+  text-align: left;
+  padding: 10px 12px;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.mobile-tab.active {
+  background: var(--crimson);
+  color: #FFFFFF;
+}
+
+/* ── Buttons & Pills ────────────────────────────────────────────────────── */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 10px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px var(--border);
+}
+
+.btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px var(--border);
+}
+
+.btn-crimson { background: var(--crimson); color: #FFFFFF; }
+.btn-crimson:hover { background: var(--crimson-dark); }
+.btn-amber { background: var(--amber-soft); color: var(--ink); }
+.btn-amber:hover { background: #FDE68A; }
+.btn-outline { background: var(--surface); color: var(--ink); }
+.btn-outline:hover { background: var(--surface-alt); }
+.btn-danger { background: var(--red-soft); color: var(--crimson-dark); }
+
+.btn-sm { padding: 7px 12px; font-size: 13px; }
+.btn-xs { padding: 4px 9px; font-size: 12px; box-shadow: 1.5px 1.5px 0px var(--border); }
+.btn-lg { padding: 13px 20px; font-size: 15px; }
+.btn-block { width: 100%; }
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--crimson);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.pill-crimson { background: var(--crimson); color: #FFFFFF; }
+.pill-amber { background: var(--amber-soft); color: var(--ink); }
+.pill-green { background: var(--green-soft); color: #166534; }
+.pill-neutral { background: var(--surface-alt); color: var(--ink); }
+
+/* ── Main Layout ────────────────────────────────────────────────────────── */
+.page-shell {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 20px 56px;
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.panel-card, .hero-card, .toolbar-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.hero-card {
+  margin-bottom: 20px;
+  background: #FFFFFF;
+}
+
+.hero-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hero-title {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 4.4vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.hero-subtitle {
+  margin: 0 0 18px;
+  max-width: 780px;
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.engine-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+}
+.dot-green { background: var(--green); }
+.dot-amber { background: var(--amber); }
+
+.section-kicker {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--crimson);
+  margin-bottom: 3px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.card-title {
+  margin: 4px 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.card-header-row.wrap { flex-wrap: wrap; }
+
+/* ── Animated 5-Step How-To Header ──────────────────────────────────────── */
+.howto-card { margin-bottom: 20px; }
+
+.howto-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.howto-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.howto-step {
+  appearance: none;
+  text-align: left;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.howto-step.active {
+  background: var(--amber-soft);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.howto-step.active .step-num {
+  background: var(--crimson);
+}
+
+.step-label {
+  font-weight: 800;
+  font-size: 13.5px;
+}
+
+.step-desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.howto-progress-track {
+  margin-top: 12px;
+  height: 6px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.howto-progress-bar {
+  height: 100%;
+  width: 20%;
+  background: var(--crimson);
+  transition: width 0.35s ease;
+}
+
+/* ── Filter Bar ─────────────────────────────────────────────────────────── */
+.toolbar-card {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-pill {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filter-pill.active {
+  background: var(--ink);
+  color: #FFFFFF;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.toggle-btn {
+  background: var(--surface);
+  color: var(--ink);
+  border: none;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle-btn.active {
+  background: var(--crimson);
+  color: #FFFFFF;
+}
+
+/* ── Marquee & Skill Cards ──────────────────────────────────────────────── */
+.marquee-wrap { overflow: hidden; }
+
+.marquee-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.mono-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.marquee-viewport {
+  overflow: hidden;
+  padding: 6px 2px 12px;
+}
+
+.marquee-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  animation: replace-marquee 48s linear infinite;
+}
+
+.marquee-viewport:hover .marquee-track,
+.marquee-track.paused {
+  animation-play-state: paused;
+}
+
+@keyframes replace-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.skill-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  text-align: left;
+  padding: 0;
+}
+
+.marquee-track .skill-card {
+  width: 272px;
+  flex-shrink: 0;
+}
+
+.skill-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px var(--border);
+}
+
+.skill-thumb {
+  position: relative;
+  height: 158px;
+  background: var(--ink);
+  border-bottom: 2px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+}
+
+.skill-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.skill-thumb-overlay {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.skill-code-badge {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.skill-fmt-badge {
+  background: var(--amber-soft);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.skill-art-label {
+  position: relative;
+  z-index: 2;
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 1.1;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.skill-card-body {
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.skill-card-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.skill-card-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  flex: 1;
+}
+
+.skill-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.source-local { color: var(--green); }
+.source-blueprint { color: var(--amber); }
+
+/* ── Forms & Inputs ─────────────────────────────────────────────────────── */
+.field-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin: 12px 0 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.input, .textarea, .select {
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+}
+
+.input-sm { width: 190px; padding: 6px 10px; font-size: 13px; }
+.select-sm { width: auto; min-width: 150px; padding: 7px 10px; font-size: 13px; }
+
+.input:focus, .textarea:focus, .select:focus {
+  outline: 2px solid var(--crimson);
+  outline-offset: 1px;
+}
+
+.textarea { resize: vertical; }
+
+.inline-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.inline-row.wrap { flex-wrap: wrap; }
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.form-footnote {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* ── Auto Video Studio ──────────────────────────────────────────────────── */
+.engine-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 18px;
+  background: var(--surface);
+}
+
+.engine-banner.engine-ready { background: var(--green-soft); }
+.engine-banner.engine-missing { background: var(--amber-soft); }
+
+.engine-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.engine-status-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--amber);
+  flex-shrink: 0;
+}
+.engine-ready .engine-status-dot { background: var(--green); }
+
+.engine-banner-sub { font-size: 12.5px; color: var(--ink-muted); }
+
+.mono-chip {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.provider-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.provider-pill {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.provider-pill.active {
+  background: var(--crimson);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.batch-queue {
+  margin-top: 12px;
+  background: var(--amber-soft);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.batch-queue-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.batch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.batch-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pipeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pipeline-step {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.pipeline-step.running { background: var(--amber-soft); }
+.pipeline-step.done { background: var(--green-soft); }
+
+.p-icon {
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.pipeline-step.done .p-icon { background: var(--green); color: #FFFFFF; }
+.pipeline-step.running .p-icon { background: var(--crimson); color: #FFFFFF; }
+
+.p-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.p-body strong { font-size: 13.5px; }
+.p-detail { font-size: 12px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.p-state {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.progress-bar-wrap {
+  height: 10px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--crimson);
+  transition: width 0.3s ease;
+}
+
+.video-player-wrap {
+  margin-top: 16px;
+  background: var(--ink);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  padding: 10px;
+}
+
+.video-player-wrap video {
+  width: 100%;
+  max-height: 400px;
+  border-radius: 4px;
+  background: #000000;
+  display: block;
+}
+
+.player-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.edit-script-drawer {
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--amber-soft);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.recent-jobs-wrap {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--border-soft);
+}
+
+.recent-jobs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.recent-job-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.recent-job-item:hover { background: var(--amber-soft); }
+
+/* ── Explore 42K+ Skills ────────────────────────────────────────────────── */
+.explore-header-card { margin-bottom: 18px; }
+
+.explore-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.explore-search { flex: 1; min-width: 220px; }
+
+.category-pills-scroll {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.explore-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.explore-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.explore-card-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  flex: 1;
+}
+
+.explore-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.explore-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.explore-pagination {
+  text-align: center;
+  margin-top: 20px;
+}
+
+/* ── Gallery ────────────────────────────────────────────────────────────── */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.gallery-card {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-card video {
+  width: 100%;
+  height: 220px;
+  background: #18181B;
+  object-fit: cover;
+}
+
+.gallery-card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gallery-card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.gallery-card-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.imported-skills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.imported-skill-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* ── Settings ───────────────────────────────────────────────────────────── */
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.secret-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.secret-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.divider {
+  border-top: 1.5px solid var(--border-soft);
+  margin: 18px 0 8px;
+}
+
+.cmd-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+
+.fork-sync-result {
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+}
+
+/* ── Empty State & Footer ───────────────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 36px 20px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.site-footer {
+  border-top: 2px solid var(--border);
+  background: var(--surface);
+  padding: 18px 20px;
+}
+
+.footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-links a {
+  color: var(--crimson);
+  font-weight: 700;
+}
+
+/* ── Modals ─────────────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(24, 24, 27, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 6px 6px 0px var(--border);
+  padding: 22px;
+}
+
+.modal-lg { max-width: 920px; }
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid var(--border-soft);
+}
+
+.modal-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 7px;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-body { padding-top: 14px; }
+
+.skill-link-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.mono-url {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  word-break: break-all;
+}
+
+.modal-desc {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+}
+
+.topic-customizer {
+  background: var(--amber-soft);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.topic-customizer .field-label { margin-top: 0; }
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.prompt-box {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.prompt-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  background: var(--surface-alt);
+  border-bottom: 1.5px solid var(--border);
+  font-size: 12.5px;
+}
+
+.prompt-pre {
+  margin: 0;
+  padding: 11px;
+  font-size: 11.5px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.prompt-pre-tall { max-height: 360px; }
+
+.ref-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ref-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 8px;
+}
+
+.workflow-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--border-soft);
+}
+
+.workflow-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.workflow-stage {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  position: relative;
+}
+
+.workflow-stage-num {
+  display: inline-block;
+  background: var(--crimson);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.workflow-stage strong { display: block; font-size: 13px; }
+.workflow-stage span { font-size: 11.5px; color: var(--ink-muted); }
+
+/* ── Toast Notifications ────────────────────────────────────────────────── */
+.toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--ink);
+  color: #FFFFFF;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  max-width: 340px;
+}
+.toast-success { background: var(--green); }
+.toast-error { background: var(--crimson); }
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .skills-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studio-grid { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 820px) {
+  .nav-tabs { display: none; }
+  .mobile-only { display: inline-flex; }
+  .howto-steps { grid-template-columns: 1fr; }
+  .skills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prompt-grid { grid-template-columns: 1fr; }
+  .workflow-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .secret-fields { grid-template-columns: 1fr; }
+  .form-row-3 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 540px) {
+  .skills-grid, .explore-grid, .gallery-grid, .form-row-2, .workflow-row {
+    grid-template-columns: 1fr;
+  }
+  .nav-actions .btn-amber { display: none; }
+}
+
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-logo" aria-hidden="true">R</span>
+        <span class="brand-text">
+          <span class="brand-name">RePlace</span>
+          <span class="brand-sub">16 SKILLS HUB</span>
+        </span>
+      </a>
+      <div class="nav-actions">
+        <button class="btn btn-crimson btn-sm" id="openSetupBtn" type="button">Run Local Studio</button>
+        <a href="https://github.com/deepsingh-co/fashion-auto" target="_blank" rel="noopener noreferrer" class="btn btn-amber btn-sm">⑂ Fork Repo</a>
+        <a href="#setup" data-open-setup="1" class="btn btn-outline btn-sm">Discord</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell" id="top">
+    <div class="hero-card">
+      <div class="hero-eyebrow">
+        <span class="pill pill-crimson">OPEN SOURCE • LOCAL-FIRST</span>
+        <span class="pill pill-amber">16 CREATOR SKILLS</span>
+      </div>
+      <h1 class="hero-title">Everything can be replaced, <span class="text-crimson">but not RePlace.</span></h1>
+      <p class="hero-subtitle">
+        Pick from <strong>16 curated AI video skills</strong>, copy Master Prompt 1 &amp; Prompt 2 directly into Gemini App,
+        or fork the repo and launch the full <strong>RePlace Local Auto Video Studio</strong> in one command.
+      </p>
+      <div class="hero-cta-row">
+        <button class="btn btn-crimson" id="heroSetupBtn" type="button">1-Command Local Studio Setup</button>
+        <a class="btn btn-amber" href="https://github.com/deepsingh-co/fashion-auto" target="_blank" rel="noopener noreferrer">⑂ Fork on GitHub</a>
+        <a class="btn btn-outline" href="#skillsSection">Browse 16 Skills ↓</a>
+      </div>
+    </div>
+
+    <div class="panel-card howto-card">
+      <div class="howto-head">
+        <div>
+          <span class="section-kicker">INTERACTIVE WALKTHROUGH</span>
+          <h2 class="section-title">How to Use Any Skill in 60 Seconds</h2>
+        </div>
+        <button id="howtoToggleBtn" class="btn btn-outline btn-xs" type="button">⏸ Pause</button>
+      </div>
+      <div class="howto-steps" id="howtoSteps">
+        <button class="howto-step active" data-step="0" type="button"><span class="step-num">1</span><span class="step-label">Choose Skill</span><span class="step-desc">Pick from the 16 visual boxes</span></button>
+        <button class="howto-step" data-step="1" type="button"><span class="step-num">2</span><span class="step-label">Copy Prompt 1</span><span class="step-desc">Load the Master Skill rules</span></button>
+        <button class="howto-step" data-step="2" type="button"><span class="step-num">3</span><span class="step-label">Open Gemini App</span><span class="step-desc">Paste Prompt 1 in a new chat</span></button>
+        <button class="howto-step" data-step="3" type="button"><span class="step-num">4</span><span class="step-label">Copy Prompt 2</span><span class="step-desc">Add your topic &amp; reference pack</span></button>
+        <button class="howto-step" data-step="4" type="button"><span class="step-num">5</span><span class="step-label">Generate Video</span><span class="step-desc">Storyboard, voiceover &amp; 1080p</span></button>
+      </div>
+      <div class="howto-progress-track"><div class="howto-progress-bar" id="howtoProgressBar"></div></div>
+    </div>
+
+    <section id="skillsSection">
+      <div class="toolbar-card">
+        <div class="filter-pills" id="skillFilterPills">
+          <button class="filter-pill active" data-filter="All">All 16</button>
+          <button class="filter-pill" data-filter="2D Animation">2D Animation</button>
+          <button class="filter-pill" data-filter="Documentary">Documentary</button>
+          <button class="filter-pill" data-filter="3D & Voxel">3D &amp; Voxel</button>
+          <button class="filter-pill" data-filter="Dev Reels">Dev Reels</button>
+          <button class="filter-pill" data-filter="Faceless">Faceless</button>
+          <button class="filter-pill" data-filter="Shorts">Shorts</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="search" id="skillSearchInput" class="input input-sm" placeholder="Filter skills..." />
+          <div class="view-toggle">
+            <button id="viewScrollBtn" class="toggle-btn active" type="button">↔ Scroll</button>
+            <button id="viewGridBtn" class="toggle-btn" type="button">⊞ Grid</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="skillsMarqueeWrap" class="marquee-wrap">
+        <div class="marquee-meta">
+          <span class="mono-label" id="skillsCountLabel">SHOWING 16 SKILLS</span>
+          <button id="marqueePauseBtn" class="btn btn-outline btn-xs" type="button">⏸ Pause Scroll</button>
+        </div>
+        <div class="marquee-viewport"><div class="marquee-track" id="skillsMarqueeTrack"></div></div>
+      </div>
+      <div id="skillsGridWrap" class="skills-grid hidden"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>RePlace v2.0</strong> — <span>"Everything can be replaced, but not RePlace."</span></div>
+      <div class="footer-links">
+        <a href="https://github.com/deepsingh-co/fashion-auto" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <span>•</span>
+        <span>Static Public Export</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Skill Detail Modal -->
+  <div id="skillModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow-row">
+            <span class="pill pill-crimson" id="skillModalCategory"></span>
+            <span class="pill pill-amber" id="skillModalFormat"></span>
+          </div>
+          <h2 id="skillModalTitle" class="modal-title"></h2>
+          <p id="skillModalSubtitle" class="muted-text"></p>
+        </div>
+        <button class="modal-close" data-close-modal="skillModal" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="skill-link-bar">
+          <a id="skillOpenLinkBtn" class="btn btn-crimson btn-sm" href="#" target="_blank" rel="noopener noreferrer">↗ Open Skill Link</a>
+          <button id="skillCopyLinkBtn" class="btn btn-outline btn-sm" type="button">Copy GitHub URL</button>
+          <span class="mono-url" id="skillGithubUrlText"></span>
+        </div>
+        <p id="skillModalDesc" class="modal-desc"></p>
+        <div class="topic-customizer">
+          <label class="field-label" for="skillTopicLiveInput">Your Video Topic (updates Prompt 2 live)</label>
+          <input type="text" id="skillTopicLiveInput" class="input" />
+        </div>
+        <div class="prompt-grid">
+          <div class="prompt-box">
+            <div class="prompt-box-head"><span><strong>Prompt 1</strong> — Master Skill</span><button id="copyPrompt1Btn" class="btn btn-crimson btn-xs" type="button">Copy Prompt 1</button></div>
+            <pre id="skillPrompt1Text" class="prompt-pre"></pre>
+          </div>
+          <div class="prompt-box">
+            <div class="prompt-box-head"><span><strong>Prompt 2</strong> — Topic + Media</span><button id="copyPrompt2Btn" class="btn btn-amber btn-xs" type="button">Copy Prompt 2</button></div>
+            <pre id="skillPrompt2Text" class="prompt-pre"></pre>
+          </div>
+        </div>
+        <div class="mt-16">
+          <span class="mono-label">BUNDLED REFERENCE MEDIA &amp; SPECS</span>
+          <div id="skillRefTags" class="ref-tags-row"></div>
+        </div>
+        <div class="workflow-section">
+          <span class="mono-label">HOW THIS SKILL WORKS</span>
+          <div id="skillWorkflowRow" class="workflow-row"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-Command Local Studio Setup Modal -->
+  <div id="setupModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="pill pill-crimson">ZERO CLOUD HOSTING</span>
+          <h2 class="modal-title">Run RePlace Local Studio</h2>
+        </div>
+        <button class="modal-close" data-close-modal="setupModal" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Fork the repository first so future skills sync cleanly, then run one command on your PC to launch the full studio with Auto Video Generation &amp; 42K+ Explore Proxy.</p>
+        <label class="field-label">Windows (PowerShell)</label>
+        <div class="cmd-box">
+          <code>git clone https://github.com/deepsingh-co/fashion-auto.git; cd fashion-auto; .\setup.ps1</code>
+          <button class="btn btn-crimson btn-xs" type="button" data-copy="git clone https://github.com/deepsingh-co/fashion-auto.git; cd fashion-auto; .\setup.ps1">Copy</button>
+        </div>
+        <label class="field-label">macOS / Linux (Bash)</label>
+        <div class="cmd-box">
+          <code>git clone https://github.com/deepsingh-co/fashion-auto.git &amp;&amp; cd fashion-auto &amp;&amp; chmod +x setup.sh &amp;&amp; ./setup.sh</code>
+          <button class="btn btn-amber btn-xs" type="button" data-copy="git clone https://github.com/deepsingh-co/fashion-auto.git && cd fashion-auto && chmod +x setup.sh && ./setup.sh">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    const SKILLS = [{"id": "ast-ai-documentary", "title": "AST AI Documentary", "subtitle": "3–20 Min Faceless History & Mystery Doc", "category": "Documentary", "tags": ["Documentary", "Faceless"], "format": "16:9", "duration": "3–20 min", "accent": "#DC2626", "surface": "#1F2937", "code": "01", "source": "local", "description": "High-retention faceless YouTube documentaries with exact-moment cold opens, flipped questions, counter backbones, maps, cards, and synced narration.", "reference_media": ["assemble.py", "doc_check.py", "GEMINI.md", "LICENSE.md", "make_cards.py", "preview.png"], "sample_topic": "Why the 1986 Chernobyl Control Room Went Silent", "workflow": [{"stage": "Topic Input", "detail": "Cold-open angle & verified fact check"}, {"stage": "Reference Scenes", "detail": "AI clip prompts + map & number cards"}, {"stage": "Voiceover & SFX", "detail": "Narration track + ambient tension bed"}, {"stage": "1080p Render", "detail": "Assembled documentary via FFmpeg"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/ast-ai-documentary", "prompt_1": "Load the RePlace creator video skill: **AST AI Documentary** (`ast-ai-documentary`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/ast-ai-documentary\nFormat: 16:9 | Target Duration: 3–20 min\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# AI Documentary (by Grow With AST)\n\nYou plan one faceless documentary with the user, in this order. **Never skip a step. Wait for the user's OK after\nRESEARCH and after SCRIPT before going on.** You do the work: you suggest the topics, you do the research,\nyou write the script. The user picks, checks and says OK. Talk in the user's language (Hinglish / Hindi / English ...), short and\nfriendly.\n\nFiles: `reference.md` (the formula, the file format, shot and motion words, card kinds: read it before STEP 3),\n`doc_check.py` (the checker, plain Python, nothing to install), `make_cards.py` (renders the non-AI shots: maps,\ndiagrams, number cards, text cards; numpy + Pillow), `assemble.py` (joins clips, voice, music and start card into the\nfinished video; needs ffmpeg), `examples/chernobyl_demo.md` (a finished 3-minute example that\npasses the checker).\n\n**What this skill does and does not do.** It writes everything (research, narration, shot list, clip prompts)\nand makes every non-AI shot itself: maps, diagrams, number cards and text cards come out of `make_cards.py` as video\nfiles in the same dark look (STEP 9). The AI clips are made in the user's own AI video tool, inside the quota they\nalready have (never tell them to buy credits). In a coding agent with a browser it can queue them in Google Flow\nfor the user (STEP 10), only after showing the credit cost and getting a yes. It does...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'AST AI Documentary' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **AST AI Documentary** (`ast-ai-documentary`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 16:9 | **DURATION:** 3–20 min\n**REFERENCE MEDIA PACK:** assemble.py, doc_check.py, GEMINI.md, LICENSE.md, make_cards.py, preview.png\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/ast-ai-documentary\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "ast-cartoon-videos", "title": "AST Cartoon Videos", "subtitle": "One-Take 2D Cards in a 3D Painted Room", "category": "2D Animation", "tags": ["2D Animation", "3D & Voxel", "Shorts"], "format": "9:16", "duration": "30–90 sec", "accent": "#D97706", "surface": "#9A3412", "code": "02", "source": "local", "description": "Flat 2D card characters acting inside a painted 3D room with continuous one-take camera moves, word-timed captions, and crisp SFX cues.", "reference_media": ["LESSONS.md", "NOTICE-cartoon-shorts-kit.md", "README.md", "SKILL.md", "docs/R36_v10_frames.jpg", "docs/R36_v10_poster.jpg", "docs/R36_v10_preview.mp4", "docs/storyboard_example.jpg"], "sample_topic": "How a Tiny Idea Turned Into a Viral App Overnight", "workflow": [{"stage": "Topic Input", "detail": "One-take story hook + payoff object"}, {"stage": "Reference Scenes", "detail": "3D room layout + character pose sheet"}, {"stage": "Voiceover & SFX", "detail": "Word-level timestamps + action foley"}, {"stage": "1080p Render", "detail": "Continuous 30fps vertical Short"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/ast-cartoon-videos", "prompt_1": "Load the RePlace creator video skill: **AST Cartoon Videos** (`ast-cartoon-videos`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/ast-cartoon-videos\nFormat: 9:16 | Target Duration: 30–90 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# ast-cartoon-videos\n\nCartoon story Shorts made from code, from the user's own voice. Worked example inside: **R36 \"Never Stop Working\"** (`engine/shorts/r36_never_stop/`, the final film is in the README).\n\n**Read `LESSONS.md` first.** It is every fix from the first film written as a rule (45 of them). Every new note from the user is added there.\n\n## Where it runs (be honest with the user)\n| Place | What works |\n|---|---|\n| Claude Code · Antigravity · Gemini CLI · OpenCode (a computer with Node 18+) | everything, incl. the render |\n| Gemini **task mode** / any cloud Linux machine that can run commands | everything; render on the CPU (`GL=swangle`, ~1–3 s a frame) — see `phone/TASK.md` |\n| Google Colab (phone browser too) | everything via `colab/ast_cartoon_videos.ipynb` (untested; CPU render) |\n| Claude or Gemini **chat app** without a code sandbox that can install packages | questions, script, production sheet, scene code; the render then runs in task mode / Colab / a computer |\n\n## Start: the questions — ONE per message\nAsk in the user's language, numbered choices, default in [brackets], wait for each answer:\n1. **Question 1 of 6 — Topic / story?** (the user's idea; or \"suggest 3\" → give 3 one-line ideas)\n2. **Question 2 of 6 — Length?** 1) 30 s 2) [60 s] 3) 90 s\n3. **Question 3 of 6 — Voice?** 1) [I record my own after the script] 2) I already have a voice file 3) a voice...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'AST Cartoon Videos' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **AST Cartoon Videos** (`ast-cartoon-videos`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 30–90 sec\n**REFERENCE MEDIA PACK:** LESSONS.md, NOTICE-cartoon-shorts-kit.md, README.md, SKILL.md, docs/R36_v10_frames.jpg, docs/R36_v10_poster.jpg\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/ast-cartoon-videos\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "crime-doc-dossier-editor", "title": "Crime Doc Dossier", "subtitle": "Vintage Case-File True Mystery Edit", "category": "Documentary", "tags": ["Documentary", "Faceless", "Shorts"], "format": "9:16", "duration": "22–36 sec", "accent": "#991B1B", "surface": "#2A2118", "code": "03", "source": "local", "description": "Aged paper case-file edits with rotated red rubber stamps, typewriter evidence notes, taped clipping cards, and film-strip progress bars.", "reference_media": ["config.json", "preview.png", "SKILL.md"], "sample_topic": "The Vanished Flight Ledger of 1974", "workflow": [{"stage": "Topic Input", "detail": "Mystery premise & documented clues"}, {"stage": "Reference Scenes", "detail": "Folder tab + stamped evidence pages"}, {"stage": "Voiceover & SFX", "detail": "Typewriter clacks + tense underscore"}, {"stage": "1080p Render", "detail": "1080×1920 archive dossier MP4"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/crime-doc-dossier-editor", "prompt_1": "Load the RePlace creator video skill: **Crime Doc Dossier** (`crime-doc-dossier-editor`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/crime-doc-dossier-editor\nFormat: 9:16 | Target Duration: 22–36 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# Crime Doc Dossier Editor\n\nVintage case-file vertical edits for true-crime, unsolved mysteries, strange\nhistory and “how did this happen?” storytelling.\n\n## Palette & texture\n\nPaper `#EDE2C8` · Folder `#DCCCA8` · Ink `#2A2118` · Stamp red `#9B1C1C` ·\nPencil blue `#3B5162` · Rule `#C9B996` · Clipping card `#F7EEDB`.\n\n## Visual grammar\n\n| Element | Treatment |\n| --- | --- |\n| Canvas | 1080 × 1920 aged paper with ruled lines + fibre texture |\n| Header | Folder tab `CASE FILE • REPLACE ARCHIVE` + `PAGE 01 / 05` |\n| Badge | Rotated rubber stamp with double red border |\n| Headline | Special Elite typewriter, ink, auto-fitted up to 5 lines |\n| Body | `NOTES /` block in typewriter beside a red margin rule |\n| Caption | Tilted clipping card with tape strip and `CLIPPING` label |\n| Progress | Film-strip blocks — active stamp red, done brown |\n| Motion | Slow alternating zoom + short dip between scenes |\n\n## Story structure (5–7 scenes, 22–36 s)\n\n1. **Cold open** — open the file with a strange fact or unanswered question.\n2. **Evidence 01–04** — one clue or turning point per page in chronological\n   order; each scene advances the mystery.\n3. **The Turn (optional)** — the detail that flips the assumption.\n4. **Verdict / Open question** — resolve only what is documented; otherwise\n   leave the question hanging and invite viewers to follow for the next file.\n\n## Editorial guardrails\n\n-...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Crime Doc Dossier' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Crime Doc Dossier** (`crime-doc-dossier-editor`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 22–36 sec\n**REFERENCE MEDIA PACK:** config.json, preview.png, SKILL.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/crime-doc-dossier-editor\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "crimson-editorial-reel", "title": "Crimson Editorial Reel", "subtitle": "RePlace Signature Cream & Red Explainer", "category": "Shorts", "tags": ["Shorts", "Faceless"], "format": "9:16", "duration": "18–30 sec", "accent": "#DC2626", "surface": "#18181B", "code": "04", "source": "local", "description": "Magazine-cover vertical motion cards in Editorial Cream, Charcoal Ink, Crimson, and Amber with alternating slow zoom and crisp shareable captions.", "reference_media": ["config.json", "preview.png", "SKILL.md"], "sample_topic": "Why Your Best Ideas Arrive in the Shower", "workflow": [{"stage": "Topic Input", "detail": "Curiosity-gap headline & 3 key points"}, {"stage": "Reference Scenes", "detail": "Editorial Cream motion-card stack"}, {"stage": "Voiceover & SFX", "detail": "Crisp narration + subtle page ticks"}, {"stage": "1080p Render", "detail": "9:16 screenshot-worthy reel"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/crimson-editorial-reel", "prompt_1": "Load the RePlace creator video skill: **Crimson Editorial Reel** (`crimson-editorial-reel`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/crimson-editorial-reel\nFormat: 9:16 | Target Duration: 18–30 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# Crimson Editorial Reel\n\nHigh-retention 9:16 editorial motion-card explainer in the RePlace house palette\n(Editorial Cream `#FAF7F2`, White `#FFFFFF`, Border `#E4DED3`, Crimson `#DC2626`,\nGold `#D97706`, Ink `#18181B`).\n\n## When to use it\n\n- Explaining an idea, framework, habit or business lesson.\n- “Smart take” commentary on news, research or a cultural trend.\n- List-style knowledge content (3 mistakes, 4 rules, 1 surprising truth).\n\n## Visual grammar\n\n| Element | Treatment |\n| --- | --- |\n| Canvas | 1080 × 1920, cream paper with thin margin guides |\n| Masthead | `REPLACE / EDITORIAL` mono label + `SCENE 02 — 05` counter |\n| Badge | Crimson block, white mono uppercase, auto-shrinks to fit |\n| Headline | DM Serif Display, ink, auto-fitted up to 5 lines |\n| Body | Barlow Regular 44px beside a crimson vertical rule |\n| Caption card | White rounded card, gold quote mark, red `CAPTION` chip |\n| Progress | Segmented bar — done gold, active crimson, upcoming border |\n| Motion | Slow alternating Ken-Burns zoom + short dip between scenes |\n\n## Story structure (4–6 scenes, 18–30 s)\n\n1. **Hook** — a cover line that opens a curiosity gap (“Your best ideas are\n   not the loudest ones.”).\n2. **Point 01 / 02 / 03** — one idea per card; pair the headline with a\n   concrete example or number in the narration.\n3. **Twist (optional)** — a counter-intuitive angle or mini objection handler.\n4....\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Crimson Editorial Reel' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Crimson Editorial Reel** (`crimson-editorial-reel`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 18–30 sec\n**REFERENCE MEDIA PACK:** config.json, preview.png, SKILL.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/crimson-editorial-reel\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "meanwhile-mayank", "title": "Meanwhile Mayank", "subtitle": "Hinglish Health & Science Myth-Buster", "category": "2D Animation", "tags": ["2D Animation", "Shorts", "Faceless"], "format": "9:16", "duration": "45–90 sec", "accent": "#0F766E", "surface": "#134E4A", "code": "05", "source": "local", "description": "Fast Hinglish science myth-busters featuring key-phrase captions, golden explainer boards, rigged character poses, flip counters, and fresh SFX.", "reference_media": ["preview.png", "SKILL.md", "references/example-action-plan.json", "references/example-plan.json", "references/image-prompts.md", "references/motion.md", "references/plan-format.md", "references/reference-analysis.md"], "sample_topic": "Khana Khaane Ke Baad Nahana Khatarnak Hai?", "workflow": [{"stage": "Topic Input", "detail": "Myth-buster angle & fact verification"}, {"stage": "Reference Scenes", "detail": "Empty plates + pose B character art"}, {"stage": "Voiceover & SFX", "detail": "Word-synced captions + whip foley"}, {"stage": "1080p Render", "detail": "Full rigged MP4 with fresh BGM"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/meanwhile-mayank", "prompt_1": "Load the RePlace creator video skill: **Meanwhile Mayank** (`meanwhile-mayank`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/meanwhile-mayank\nFormat: 9:16 | Target Duration: 45–90 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# Meanwhile Mayank: Hinglish myth-buster videos\n\nThe **editing style always stays the same** (see `references/style.md`).\n**Everything else is new every video**: topic, colours, background boards, caption accent colours,\nfont choice among the condensed fonts, camera moves, transition mix, music and SFX.\nNever reuse a previous video's palette, music seed, image list or shot order. A video must never look\nlike a template.\n\nTalk to the user in **Roman Hinglish** (Roman script, not Devanagari, not Urdu script, not English).\n\n## Step 1: 10 topics\n\nGive **10 fresh topics** as a numbered list, in Hinglish. Each topic should be a common belief or habit\nfrom South Asian homes that science busts or explains (health, body, food, home remedies, daily habits).\nEach line has a hook title plus a one-line angle. The topics must work equally well for Indian and\nPakistani viewers: no religion, no festivals, no country-only things.\n\nExample line: `1. Khana khaane ke baad nahana khatarnak? (Digestion aur blood flow ka sach)`\n\nEnd with exactly:\n\n> **Koi topic pasand aaya? Number likh dein. Ya \"aur 10 do\" likhein, main naye 10 topic de deta hoon.**\n\nIf they ask for more, give 10 completely new ones and never repeat a topic.\n\n## Step 2: Popups (one after another)\n\nUse the **AskUserQuestion** tool (popup). If that tool is not available, ask the same thing as numbered\noptions in chat. Ask in this...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Meanwhile Mayank' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Meanwhile Mayank** (`meanwhile-mayank`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 45–90 sec\n**REFERENCE MEDIA PACK:** preview.png, SKILL.md, references/example-action-plan.json, references/example-plan.json, references/image-prompts.md, references/motion.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/meanwhile-mayank\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "overthinking-whatif-reel", "title": "Overthinking What-If", "subtitle": "Cozy Lamp-Lit Thought-Bubble Story", "category": "2D Animation", "tags": ["2D Animation", "Shorts"], "format": "9:16", "duration": "20–32 sec", "accent": "#EA580C", "surface": "#22303F", "code": "06", "source": "local", "description": "Relatable 'Day X of Overthinking' Shorts inside a warm lamp-lit room with animated hoodie character reactions and a comforting grounding reframe.", "reference_media": ["config.json", "preview.png", "SKILL.md"], "sample_topic": "What If I Reply Too Fast to That Message?", "workflow": [{"stage": "Topic Input", "detail": "Day X relatable spiral + kind reframe"}, {"stage": "Reference Scenes", "detail": "Lamp-lit room + expression swaps"}, {"stage": "Voiceover & SFX", "detail": "Warm voice + soft night ambiance"}, {"stage": "1080p Render", "detail": "Cozy 9:16 vertical Short"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/overthinking-whatif-reel", "prompt_1": "Load the RePlace creator video skill: **Overthinking What-If** (`overthinking-whatif-reel`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/overthinking-whatif-reel\nFormat: 9:16 | Target Duration: 20–32 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# Overthinking What-If Reel\n\n“Day X of Overthinking” — a 2D character spiralling inside a cozy, lamp-lit\nroom while a giant thought bubble narrates every worry. Soft, funny, human.\n\n## Palette\n\nNight wall `#22303F` · Floor `#3E2E24` · Cream `#FFF7E8` · Ink `#231C18` ·\nLamp gold `#FBBF24` · Hoodie orange `#F97316` · Sky `#7DD3FC` ·\nTeal `#2DD4BF`.\n\n## Visual grammar\n\n| Element | Treatment |\n| --- | --- |\n| Room | Wall panels, night window with moon, framed poster, hanging lamp + glow, plank floor, round rug |\n| Character | 2D hoodie character, thinking hand on chin, face changes each scene (looking up, wide-eyed, droopy, sweat drop) |\n| Badge | Orange pill: `DAY 02 OF OVERTHINKING` |\n| Headline | Poppins Bold inside the cream thought bubble |\n| Body | Poppins Regular narration with a teal accent bar |\n| Caption | Cream rounded pill on the floor |\n| Progress | Gold dots at the top right |\n| Motion | Alternating gentle zoom + short dip between scenes |\n\n## Story structure (5–7 scenes, 20–32 s)\n\n1. **Day X begins** — the first relatable “what if…” thought.\n2. **The spiral** — 2–4 escalations, each one a little more absurd or\n   specific; the face gets more worried.\n3. **Grounding reframe** — a kind, simple truth that dissolves the spiral.\n4. **CTA** — invite viewers to drop their own “Day X” in the comments.\n\n## Writing notes\n\n- Headlines are first-person what-if thoughts: “What...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Overthinking What-If' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Overthinking What-If** (`overthinking-whatif-reel`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 20–32 sec\n**REFERENCE MEDIA PACK:** config.json, preview.png, SKILL.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/overthinking-whatif-reel\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "paise-decode-skill-ast", "title": "Paisa Decode Reels", "subtitle": "3D Isometric Business & Money Breakdown", "category": "3D & Voxel", "tags": ["3D & Voxel", "Faceless", "Shorts"], "format": "9:16", "duration": "30–60 sec", "accent": "#D97706", "surface": "#1E293B", "code": "07", "source": "local", "description": "Decode-the-business money explainers with 3D isometric dioramas, ticking rupee HUD counters, green-vs-red VS boards, and ruled notebook cards.", "reference_media": ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "install.py", "INSTALL_FOR_AI.md", "README.md"], "sample_topic": "How Much Does a Highway Petrol Pump Really Earn?", "workflow": [{"stage": "Topic Input", "detail": "Paradox number hook + rupee math"}, {"stage": "Reference Scenes", "detail": "Three.js iso diorama + VS boards"}, {"stage": "Voiceover & SFX", "detail": "Coin ticks + 110bpm groove bed"}, {"stage": "1080p Render", "detail": "Scored storyboard → final MP4"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/paise-decode-skill-ast", "prompt_1": "Load the RePlace creator video skill: **Paisa Decode Reels** (`paise-decode-skill-ast`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/paise-decode-skill-ast\nFormat: 9:16 | Target Duration: 30–60 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# Money-explainer reels (decode-the-business style)\n\n`SKILL_DIR` = the folder this file is in. Run every script with any Python 3.9+, the same way on macOS and Windows:\n`python \"SKILL_DIR/scripts/preel.py\" <command> …` (use `python3` on macOS if `python` is missing).\n\n## Start (the user typed `/paisa-decode-reels`, \"start\", or asked for a video)\nDo this right away, without waiting for more instructions:\n1. Run the setup check (Step 0) quietly. If something is missing, ask once to install it (say what and how big);\n   install only after a yes. If everything is READY, don't mention it beyond one line.\n2. Send the start questions (Step 1) in **one** message. If the user already said some answers (topic, length …),\n   fill them in and ask only the rest.\nInstalling for the first time from the GitHub link? Follow `INSTALL_FOR_AI.md`.\n\nAssume the user is a beginner (not a developer): say in one or two plain sentences what each step does and what comes next, always\ngive full paths, and never leave them guessing what you need.\n\n## Hard rules\n1. **ALWAYS show the storyboard and STOP before any render, on every single run.** After every `build`, run\n   `preel.py storyboard PROJECT`, show `work/storyboard/storyboard.png` (send the image) **and** paste\n   `work/storyboard/storyboard.md`, then stop and ask exactly:\n   *\"Here is the storyboard of real frames. Reply OK to render the video, or...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Paisa Decode Reels' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Paisa Decode Reels** (`paise-decode-skill-ast`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 30–60 sec\n**REFERENCE MEDIA PACK:** AGENTS.md, CLAUDE.md, GEMINI.md, install.py, INSTALL_FOR_AI.md, README.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/paise-decode-skill-ast\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "unable-tech-dev-reel", "title": "Unable Tech Dev Reel", "subtitle": "9-Scene Neo-Brutalist Dev Tool Explainer", "category": "Dev Reels", "tags": ["Dev Reels", "Shorts", "Faceless"], "format": "9:16", "duration": "24–36 sec", "accent": "#2563EB", "surface": "#111113", "code": "08", "source": "local", "description": "Loud editorial dev-tool reels with thick ink outlines, hard offset shadows, terminal chrome, dot-grid canvas, and a strict 9-scene beat structure.", "reference_media": ["config.json", "preview.png", "SKILL.md"], "sample_topic": "Why Local-First AI Tools Beat Cloud Dashboards", "workflow": [{"stage": "Topic Input", "detail": "Pain hook + honest reality check"}, {"stage": "Reference Scenes", "detail": "Terminal windows + yellow stickers"}, {"stage": "Voiceover & SFX", "detail": "Punchy narration + UI click cues"}, {"stage": "1080p Render", "detail": "9-scene neo-brutalist MP4"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/unable-tech-dev-reel", "prompt_1": "Load the RePlace creator video skill: **Unable Tech Dev Reel** (`unable-tech-dev-reel`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/unable-tech-dev-reel\nFormat: 9:16 | Target Duration: 24–36 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\n# Unable Tech Dev Reel\n\n9-scene neo-brutalist developer-tool explainer. Loud type, thick outlines,\nhard offset shadows, terminal chrome and zero decoration that does not carry\nmeaning.\n\n## Palette\n\nPoster white `#F5F5F0` · Ink `#111113` · Signal yellow `#FACC15` ·\nElectric blue `#2563EB` · Alert red `#DC2626` · Terminal green `#16A34A`.\n\n## Visual grammar\n\n| Element | Treatment |\n| --- | --- |\n| Canvas | 1080 × 1920 with a 48px dot grid |\n| Slab | Black `SCENE 03/09` block in Anton + yellow `DEV TOOL` sticker |\n| Card | White window with 7px ink border, offset shadow and title bar |\n| Badge | Yellow block with ink border + hard shadow |\n| Headline | Anton uppercase, auto-fitted up to 4 lines |\n| Body | Barlow SemiBold beside a blue rule under `// THE POINT` |\n| Caption | Black `OUTPUT //` strip with mono text |\n| Progress | 9 numbered-looking blocks — active blue, done yellow |\n| Motion | Alternating fast zoom + short dip between scenes |\n\n## Fixed 9-scene structure (24–36 s)\n\n| # | Beat | Badge idea |\n| --- | --- | --- |\n| 1 | Hook — pain or bold promise | `SCENE 01`, `THE HOOK` |\n| 2 | Problem — why the old way hurts | `THE PROBLEM` |\n| 3 | Shift — introduce the tool/concept | `THE SHIFT` |\n| 4 | Capability 01 with example | `CAPABILITY 01` |\n| 5 | Capability 02, fresh angle | `CAPABILITY 02` |\n| 6 | Capability 03 — speed / DX / integration | `DX WIN` |\n| 7 | How it works in...\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Unable Tech Dev Reel' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Unable Tech Dev Reel** (`unable-tech-dev-reel`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 24–36 sec\n**REFERENCE MEDIA PACK:** config.json, preview.png, SKILL.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/unable-tech-dev-reel\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "water-2d-animation", "title": "Water 2D Animation", "subtitle": "Deep-Sea 2D Atmospheric Documentary", "category": "2D Animation", "tags": ["2D Animation", "Documentary", "Faceless"], "format": "16:9", "duration": "60–180 sec", "accent": "#0284C7", "surface": "#0C4A6E", "code": "09", "source": "blueprint", "description": "Layered underwater 2D parallax documentary style with volumetric god rays, caustic ripples, drifting silt particles, and depth-meter overlays.", "reference_media": ["style-guide.md", "depth-layers.png", "caustic-shader.txt"], "sample_topic": "What Actually Happens 11,000 Meters Under the Ocean", "workflow": [{"stage": "Topic Input", "detail": "Depth progression & scientific facts"}, {"stage": "Reference Scenes", "detail": "Foreground silhouette + sea floor"}, {"stage": "Voiceover & SFX", "detail": "Submarine sonar + deep hydrophone"}, {"stage": "1080p Render", "detail": "Layered 2D parallax MP4"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/water-2d-animation", "prompt_1": "Load the RePlace creator video skill: **Water 2D Animation** (`water-2d-animation`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/water-2d-animation\nFormat: 16:9 | Target Duration: 60–180 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nLayered underwater 2D parallax documentary style with volumetric god rays, caustic ripples, drifting silt particles, and depth-meter overlays.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Water 2D Animation' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Water 2D Animation** (`water-2d-animation`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 16:9 | **DURATION:** 60–180 sec\n**REFERENCE MEDIA PACK:** style-guide.md, depth-layers.png, caustic-shader.txt\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/water-2d-animation\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "minecraft-voxel-lyric", "title": "Minecraft Voxel Lyric", "subtitle": "3D Voxel Mohalla Music & Lyric Reel", "category": "3D & Voxel", "tags": ["3D & Voxel", "Shorts"], "format": "9:16", "duration": "20–45 sec", "accent": "#16A34A", "surface": "#14532D", "code": "10", "source": "blueprint", "description": "Blocky voxel neighborhood scenes bathed in golden-hour lanterns with beat-synced camera glides and bold lyric typography anchored in 3D space.", "reference_media": ["voxel-palette.json", "camera-path.md", "lyric-layout.png"], "sample_topic": "Late Evening Rain Over a Lantern-Lit Voxel Street", "workflow": [{"stage": "Topic Input", "detail": "Mood lyrics + beat-per-minute cue"}, {"stage": "Reference Scenes", "detail": "Blocky mohalla props + warm sky"}, {"stage": "Voiceover & SFX", "detail": "Beat-synced lyric pop + rain audio"}, {"stage": "1080p Render", "detail": "60fps voxel music Short"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/minecraft-voxel-lyric", "prompt_1": "Load the RePlace creator video skill: **Minecraft Voxel Lyric** (`minecraft-voxel-lyric`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/minecraft-voxel-lyric\nFormat: 9:16 | Target Duration: 20–45 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nBlocky voxel neighborhood scenes bathed in golden-hour lanterns with beat-synced camera glides and bold lyric typography anchored in 3D space.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Minecraft Voxel Lyric' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Minecraft Voxel Lyric** (`minecraft-voxel-lyric`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 20–45 sec\n**REFERENCE MEDIA PACK:** voxel-palette.json, camera-path.md, lyric-layout.png\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/minecraft-voxel-lyric\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "stitched-felt-story", "title": "Stitched Felt Story", "subtitle": "3D Crafted Felt Puppet Short Film", "category": "3D & Voxel", "tags": ["3D & Voxel", "2D Animation", "Shorts"], "format": "9:16", "duration": "30–60 sec", "accent": "#B45309", "surface": "#451A03", "code": "11", "source": "blueprint", "description": "Tactile wool-felt miniature worlds with visible blanket stitching, soft macro depth of field, warm tabletop lighting, and gentle stop-motion cadence.", "reference_media": ["fabric-textures.md", "puppet-turnaround.png", "stopmo-timing.json"], "sample_topic": "The Little Felt Baker Who Forgot How to Measure", "workflow": [{"stage": "Topic Input", "detail": "Warm fable + handcrafted ending"}, {"stage": "Reference Scenes", "detail": "Felt puppet rig + miniature table"}, {"stage": "Voiceover & SFX", "detail": "Gentle storyteller + fabric foley"}, {"stage": "1080p Render", "detail": "12fps stop-motion look at 30fps"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/stitched-felt-story", "prompt_1": "Load the RePlace creator video skill: **Stitched Felt Story** (`stitched-felt-story`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/stitched-felt-story\nFormat: 9:16 | Target Duration: 30–60 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nTactile wool-felt miniature worlds with visible blanket stitching, soft macro depth of field, warm tabletop lighting, and gentle stop-motion cadence.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Stitched Felt Story' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Stitched Felt Story** (`stitched-felt-story`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 30–60 sec\n**REFERENCE MEDIA PACK:** fabric-textures.md, puppet-turnaround.png, stopmo-timing.json\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/stitched-felt-story\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "kaagaz-safety-thriller", "title": "Kaagaz Safety Thriller", "subtitle": "Real-Life Indian Safety Dilemma Reel", "category": "Documentary", "tags": ["Documentary", "Shorts", "Faceless"], "format": "9:16", "duration": "30–50 sec", "accent": "#DC2626", "surface": "#1C1917", "code": "12", "source": "blueprint", "description": "High-stakes torn-paper thriller explainers for everyday cyber, scam, and road-safety dilemmas featuring bold red stamps and step-by-step survival moves.", "reference_media": ["paper-grain.png", "dilemma-script.md", "warning-stamps.json"], "sample_topic": "When a Fake Delivery OTP Call Asks for 4 Digits", "workflow": [{"stage": "Topic Input", "detail": "Real-life dilemma + safe action step"}, {"stage": "Reference Scenes", "detail": "Torn paper cards + red alert tags"}, {"stage": "Voiceover & SFX", "detail": "Crisp urgency + phone ring cues"}, {"stage": "1080p Render", "detail": "High-retention awareness Short"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/kaagaz-safety-thriller", "prompt_1": "Load the RePlace creator video skill: **Kaagaz Safety Thriller** (`kaagaz-safety-thriller`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/kaagaz-safety-thriller\nFormat: 9:16 | Target Duration: 30–50 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nHigh-stakes torn-paper thriller explainers for everyday cyber, scam, and road-safety dilemmas featuring bold red stamps and step-by-step survival moves.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Kaagaz Safety Thriller' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Kaagaz Safety Thriller** (`kaagaz-safety-thriller`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 30–50 sec\n**REFERENCE MEDIA PACK:** paper-grain.png, dilemma-script.md, warning-stamps.json\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/kaagaz-safety-thriller\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "kinetic-paper-office", "title": "Kinetic Paper Office", "subtitle": "2.5D Office Character-Desk Diorama", "category": "2D Animation", "tags": ["2D Animation", "Dev Reels", "Shorts"], "format": "9:16", "duration": "25–45 sec", "accent": "#D97706", "surface": "#27272A", "code": "13", "source": "blueprint", "description": "Cut-paper 2.5D office desk dioramas with popping sticky notes, sliding Slack cards, rotating swivel chairs, and snappy productivity storytelling.", "reference_media": ["desk-layers.json", "sticky-note-kit.png", "paper-motion.md"], "sample_topic": "Why One 30-Minute Meeting Destroys 3 Hours of Focus", "workflow": [{"stage": "Topic Input", "detail": "Relatable work pain + clean fix"}, {"stage": "Reference Scenes", "detail": "Cut-paper desk + layered monitors"}, {"stage": "Voiceover & SFX", "detail": "Paper slide + keyboard click SFX"}, {"stage": "1080p Render", "detail": "Snappy 2.5D vertical explainer"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/kinetic-paper-office", "prompt_1": "Load the RePlace creator video skill: **Kinetic Paper Office** (`kinetic-paper-office`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/kinetic-paper-office\nFormat: 9:16 | Target Duration: 25–45 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nCut-paper 2.5D office desk dioramas with popping sticky notes, sliding Slack cards, rotating swivel chairs, and snappy productivity storytelling.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Kinetic Paper Office' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Kinetic Paper Office** (`kinetic-paper-office`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 25–45 sec\n**REFERENCE MEDIA PACK:** desk-layers.json, sticky-note-kit.png, paper-motion.md\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/kinetic-paper-office\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "yt-unlocked-hybrid", "title": "YT Unlocked Hybrid", "subtitle": "Hybrid 2D Character + Live UI Explainer", "category": "Dev Reels", "tags": ["Dev Reels", "2D Animation", "Shorts"], "format": "9:16", "duration": "30–60 sec", "accent": "#DC2626", "surface": "#18181B", "code": "14", "source": "blueprint", "description": "Pairs an expressive 2D corner presenter with animated browser screenshots, highlighted metrics, red arrow callouts, and rapid retention zooms.", "reference_media": ["host-poses.png", "ui-callout-kit.md", "retention-beats.json"], "sample_topic": "3 Thumbnail Mistakes Killing Your Click-Through Rate", "workflow": [{"stage": "Topic Input", "detail": "Creator metric problem + teardown"}, {"stage": "Reference Scenes", "detail": "2D host cutout + UI highlight zoom"}, {"stage": "Voiceover & SFX", "detail": "Fast commentary + pop/whoosh SFX"}, {"stage": "1080p Render", "detail": "Hybrid creator-growth Short"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/yt-unlocked-hybrid", "prompt_1": "Load the RePlace creator video skill: **YT Unlocked Hybrid** (`yt-unlocked-hybrid`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/yt-unlocked-hybrid\nFormat: 9:16 | Target Duration: 30–60 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nPairs an expressive 2D corner presenter with animated browser screenshots, highlighted metrics, red arrow callouts, and rapid retention zooms.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'YT Unlocked Hybrid' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **YT Unlocked Hybrid** (`yt-unlocked-hybrid`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 9:16 | **DURATION:** 30–60 sec\n**REFERENCE MEDIA PACK:** host-poses.png, ui-callout-kit.md, retention-beats.json\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/yt-unlocked-hybrid\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "interactive-whiteboard", "title": "Interactive Whiteboard", "subtitle": "60s FigJam & Sketch AI Tutorial", "category": "Dev Reels", "tags": ["Dev Reels", "Faceless", "Shorts"], "format": "16:9", "duration": "45–90 sec", "accent": "#0F766E", "surface": "#1E293B", "code": "15", "source": "blueprint", "description": "Crisp dot-grid whiteboard tutorials where hand-drawn boxes, connector arrows, and sticky cards appear live as each concept is explained.", "reference_media": ["whiteboard-grid.png", "diagram-rules.md", "stroke-timing.json"], "sample_topic": "How RAG Actually Connects Your PDFs to an LLM", "workflow": [{"stage": "Topic Input", "detail": "Concept breakdown in 4 nodes"}, {"stage": "Reference Scenes", "detail": "Dot-grid canvas + live connectors"}, {"stage": "Voiceover & SFX", "detail": "Marker draw ticks + calm voice"}, {"stage": "1080p Render", "detail": "Clean 1080p tutorial export"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/interactive-whiteboard", "prompt_1": "Load the RePlace creator video skill: **Interactive Whiteboard** (`interactive-whiteboard`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/interactive-whiteboard\nFormat: 16:9 | Target Duration: 45–90 sec\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nCrisp dot-grid whiteboard tutorials where hand-drawn boxes, connector arrows, and sticky cards appear live as each concept is explained.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Interactive Whiteboard' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Interactive Whiteboard** (`interactive-whiteboard`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 16:9 | **DURATION:** 45–90 sec\n**REFERENCE MEDIA PACK:** whiteboard-grid.png, diagram-rules.md, stroke-timing.json\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/interactive-whiteboard\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}, {"id": "cream-gold-explainer", "title": "Cream & Gold Explainer", "subtitle": "16:9 Premium YouTube Course Visuals", "category": "Documentary", "tags": ["Documentary", "Faceless"], "format": "16:9", "duration": "5–15 min", "accent": "#B45309", "surface": "#18181B", "code": "16", "source": "blueprint", "description": "Calm editorial 16:9 course explainer slides with warm cream parchment, antique gold dividers, bold serif chapter titles, and smooth chart reveals.", "reference_media": ["course-grid.md", "gold-tokens.json", "chapter-card.png"], "sample_topic": "Compounding Explained Visually in 5 Minutes", "workflow": [{"stage": "Topic Input", "detail": "Chapter outline & visual metaphors"}, {"stage": "Reference Scenes", "detail": "Cream & gold slide deck + charts"}, {"stage": "Voiceover & SFX", "detail": "Measured narration + soft chimes"}, {"stage": "1080p Render", "detail": "Crisp 16:9 YouTube course MP4"}], "github_url": "https://github.com/deepsingh-co/fashion-auto/tree/main/skills/cream-gold-explainer", "prompt_1": "Load the RePlace creator video skill: **Cream & Gold Explainer** (`cream-gold-explainer`).\nSource Skill Folder: https://github.com/deepsingh-co/fashion-auto/tree/main/skills/cream-gold-explainer\nFormat: 16:9 | Target Duration: 5–15 min\nBrand Tagline (include subtly on end card): \"Everything can be replaced, but not RePlace.\"\n\n### Master Skill Rules\nCalm editorial 16:9 course explainer slides with warm cream parchment, antique gold dividers, bold serif chapter titles, and smooth chart reveals.\n\n### Instructions\nConfirm you have loaded all visual grammar, pacing, caption, and audio rules above. Reply with: \"RePlace skill 'Cream & Gold Explainer' loaded — send your video topic (Prompt 2).\"", "prompt_2_template": "Using the loaded **Cream & Gold Explainer** (`cream-gold-explainer`) RePlace skill, create a complete production pack for:\n\n**VIDEO TOPIC:** {{TOPIC}}\n**FORMAT:** 16:9 | **DURATION:** 5–15 min\n**REFERENCE MEDIA PACK:** course-grid.md, gold-tokens.json, chapter-card.png\n**SKILL LINK:** https://github.com/deepsingh-co/fashion-auto/tree/main/skills/cream-gold-explainer\n\nDeliver in order:\n1. High-retention opening hook (first 3 seconds) + full speakable voiceover script.\n2. Scene-by-scene storyboard table (Shot #, Timing, On-Screen Visual, Camera Move, SFX Cue).\n3. Exact image/video generation prompts for every visual plate and reference layer.\n4. Caption & subtitle lines (safe-margin friendly, zero emojis, zero invented stats).\n5. Final render checklist ending with: \"Everything can be replaced, but not RePlace.\""}];
+    let activeFilter = "All", searchQuery = "", viewMode = "scroll", marqueePaused = false, howtoStep = 0, howtoPlaying = true, activeSkill = null;
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const toast = (m) => { const t = document.createElement("div"); t.className = "toast toast-success"; t.textContent = m; document.getElementById("toastStack").appendChild(t); setTimeout(() => t.remove(), 2600); };
+    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast("Press Ctrl+C to copy"); } };
+    const openM = (id) => document.getElementById(id).classList.remove("hidden");
+    const closeM = (id) => document.getElementById(id).classList.add("hidden");
+
+    function renderCard(s) {
+      return `<button type="button" class="skill-card" data-id="${esc(s.id)}">
+        <div class="skill-thumb" style="background:${esc(s.surface || '#18181B')}">
+          <div class="skill-thumb-overlay"><span class="skill-code-badge">#${esc(s.code)}</span><span class="skill-fmt-badge">${esc(s.format)}</span></div>
+          <div class="skill-art-label" style="border-left:5px solid ${esc(s.accent || '#DC2626')};padding-left:10px">${esc(s.title)}</div>
+        </div>
+        <div class="skill-card-body">
+          <h3 class="skill-card-title">${esc(s.title)}</h3>
+          <p class="skill-card-sub">${esc(s.subtitle)}</p>
+          <div class="skill-card-foot"><span class="${s.source === 'local' ? 'source-local' : 'source-blueprint'}">${s.source === 'local' ? '● LOCAL SKILL' : '◌ BLUEPRINT'}</span><span>${esc(s.duration)}</span></div>
+        </div>
+      </button>`;
+    }
+
+    function render() {
+      const q = searchQuery.toLowerCase();
+      const list = SKILLS.filter((s) => (activeFilter === "All" || s.category === activeFilter || (s.tags||[]).includes(activeFilter)) && (!q || s.title.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q)));
+      document.getElementById("skillsCountLabel").textContent = `SHOWING ${list.length} OF ${SKILLS.length} SKILLS`;
+      const mw = document.getElementById("skillsMarqueeWrap"), gw = document.getElementById("skillsGridWrap"), tr = document.getElementById("skillsMarqueeTrack");
+      if (viewMode === "scroll") {
+        mw.classList.remove("hidden"); gw.classList.add("hidden");
+        const html = list.map(renderCard).join("");
+        tr.innerHTML = list.length > 2 ? html + html : html;
+        tr.classList.toggle("paused", marqueePaused || list.length <= 2);
+      } else {
+        mw.classList.add("hidden"); gw.classList.remove("hidden");
+        gw.innerHTML = list.map(renderCard).join("");
+      }
+      document.querySelectorAll(".skill-card[data-id]").forEach((btn) => btn.addEventListener("click", () => openSkill(SKILLS.find((x) => x.id === btn.dataset.id))));
+    }
+
+    function updatePrompt2() {
+      if (!activeSkill) return;
+      const topic = document.getElementById("skillTopicLiveInput").value.trim() || activeSkill.sample_topic;
+      document.getElementById("skillPrompt2Text").textContent = (activeSkill.prompt_2_template || "").replace(/\{\{TOPIC\}\}/g, topic);
+    }
+
+    function openSkill(s) {
+      if (!s) return; activeSkill = s;
+      document.getElementById("skillModalCategory").textContent = s.category;
+      document.getElementById("skillModalFormat").textContent = `${s.format} • ${s.duration}`;
+      document.getElementById("skillModalTitle").textContent = s.title;
+      document.getElementById("skillModalSubtitle").textContent = s.subtitle;
+      document.getElementById("skillModalDesc").textContent = s.description;
+      document.getElementById("skillOpenLinkBtn").href = s.github_url;
+      document.getElementById("skillGithubUrlText").textContent = s.github_url;
+      document.getElementById("skillTopicLiveInput").value = s.sample_topic;
+      document.getElementById("skillPrompt1Text").textContent = s.prompt_1;
+      updatePrompt2();
+      document.getElementById("skillRefTags").innerHTML = (s.reference_media || []).map((r) => `<span class="ref-tag">${esc(r)}</span>`).join("");
+      document.getElementById("skillWorkflowRow").innerHTML = (s.workflow || []).map((st, i) => `<div class="workflow-stage"><span class="workflow-stage-num">STEP ${i+1}</span><strong>${esc(st.stage)}</strong><span>${esc(st.detail)}</span></div>`).join("");
+      openM("skillModal");
+    }
+
+    function setStep(i) {
+      howtoStep = i;
+      document.querySelectorAll("#howtoSteps .howto-step").forEach((b, idx) => b.classList.toggle("active", idx === i));
+      document.getElementById("howtoProgressBar").style.width = `${(i+1)*20}%`;
+    }
+    setInterval(() => { if (howtoPlaying) setStep((howtoStep + 1) % 5); }, 3000);
+    document.querySelectorAll("#howtoSteps .howto-step").forEach((b) => b.addEventListener("click", () => setStep(Number(b.dataset.step))));
+    document.getElementById("howtoToggleBtn").addEventListener("click", (e) => { howtoPlaying = !howtoPlaying; e.currentTarget.textContent = howtoPlaying ? "⏸ Pause" : "▶ Play"; });
+    document.querySelectorAll("#skillFilterPills .filter-pill").forEach((p) => p.addEventListener("click", () => { document.querySelectorAll("#skillFilterPills .filter-pill").forEach((x) => x.classList.remove("active")); p.classList.add("active"); activeFilter = p.dataset.filter; render(); }));
+    document.getElementById("skillSearchInput").addEventListener("input", (e) => { searchQuery = e.target.value; render(); });
+    document.getElementById("viewScrollBtn").addEventListener("click", () => { viewMode = "scroll"; viewScrollBtn.classList.add("active"); viewGridBtn.classList.remove("active"); render(); });
+    document.getElementById("viewGridBtn").addEventListener("click", () => { viewMode = "grid"; viewGridBtn.classList.add("active"); viewScrollBtn.classList.remove("active"); render(); });
+    document.getElementById("marqueePauseBtn").addEventListener("click", (e) => { marqueePaused = !marqueePaused; e.currentTarget.textContent = marqueePaused ? "▶ Resume Scroll" : "⏸ Pause Scroll"; document.getElementById("skillsMarqueeTrack").classList.toggle("paused", marqueePaused); });
+    document.getElementById("skillTopicLiveInput").addEventListener("input", updatePrompt2);
+    document.getElementById("skillCopyLinkBtn").addEventListener("click", () => activeSkill && copy(activeSkill.github_url, "Copied GitHub URL"));
+    document.getElementById("copyPrompt1Btn").addEventListener("click", () => copy(document.getElementById("skillPrompt1Text").textContent, "Prompt 1 copied!"));
+    document.getElementById("copyPrompt2Btn").addEventListener("click", () => copy(document.getElementById("skillPrompt2Text").textContent, "Prompt 2 copied!"));
+    document.getElementById("openSetupBtn").addEventListener("click", () => openM("setupModal"));
+    document.getElementById("heroSetupBtn").addEventListener("click", () => openM("setupModal"));
+    document.querySelectorAll("[data-open-setup]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); openM("setupModal"); }));
+    document.querySelectorAll("[data-copy]").forEach((el) => el.addEventListener("click", () => copy(el.dataset.copy, "Command copied!")));
+    document.querySelectorAll("[data-close-modal]").forEach((el) => el.addEventListener("click", () => closeM(el.dataset.closeModal)));
+    document.querySelectorAll(".modal-overlay").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); }));
+    render();
+  </script>
+</body>
+</html>
