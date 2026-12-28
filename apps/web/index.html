@@ -1,178 +1,673 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#FAF7F2">
-  <meta name="description" content="RePlace — a simple local studio to manage video skills and generate detailed, copy-ready video prompts.">
-  <title>RePlace — Video Prompt &amp; Skills Studio</title>
-  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/theme.css">
-  <script src="/js/api.js" defer></script>
-  <script src="/js/ui.js" defer></script>
-  <script src="/js/auth.js" defer></script>
-  <script src="/js/app.js" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RePlace — Local-First AI Video Studio &amp; Skills Hub</title>
+  <meta name="description" content="Everything can be replaced, but not RePlace. Local-first AI video studio, 16 curated creator skills, and 42,828+ community skills." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
-
-  <!-- ── Landing (signed out) ───────────────────────────────────────────── -->
-  <div id="view-landing" class="landing hidden">
-    <header class="landing-nav">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">R</span>
+  <!-- Top Navigation Bar -->
+  <header class="navbar" id="topNavbar">
+    <div class="nav-inner">
+      <a href="#skills" class="brand" data-tab-trigger="skills" aria-label="RePlace Home">
+        <span class="brand-logo" aria-hidden="true">R</span>
         <span class="brand-text">
           <span class="brand-name">RePlace</span>
-          <span class="brand-sub">Skills &amp; Prompt Studio</span>
+          <span class="brand-sub">LOCAL STUDIO v2.0</span>
         </span>
-      </div>
-      <span class="pill pill-gold">Simple · Local-first</span>
-    </header>
+      </a>
 
-    <main class="landing-main">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Simple Video Prompt Studio</p>
-          <h1 class="hero-title">Pick a skill.<br><em>Get a detailed video prompt.</em></h1>
-          <p class="hero-lead">RePlace keeps all your video skills in one place, shows you every way to update them, and generates a detailed, copy-ready prompt you can paste straight into Gemini, Veo, Sora, or Kling.</p>
-          <div id="landing-auth" class="landing-auth"></div>
-          <p id="auth-error" class="alert alert-error hidden" role="alert"></p>
-          <div id="landing-setup" class="setup-card hidden"></div>
-          <ul class="hero-points">
-            <li>Update skills from GitHub, a <code>.zip</code> / <code>.md</code> / <code>.json</code> upload, or directly in <code>skills/</code></li>
-            <li>Instant detailed prompts built from each skill's exact style, pacing, and visual rules</li>
-            <li>Optional AI script upgrade with your own Gemini API key</li>
-          </ul>
-        </div>
+      <nav class="nav-tabs" id="navTabs" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-tab="skills">16 Skills Hub</button>
+        <button class="nav-tab" data-tab="studio">Auto Video Studio</button>
+        <button class="nav-tab" data-tab="explore">Explore 42K+ Skills</button>
+        <button class="nav-tab" data-tab="gallery">
+          Gallery <span class="badge-count" id="galleryCountBadge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="settings">Settings</button>
+      </nav>
 
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-stamp">Skills<br>Prompt<br>Studio</div>
-          <figure class="art-card">
-            <img src="/api/skill-previews/crimson-editorial-reel.png" alt="">
-            <figcaption><span>Crimson Editorial</span><b>01</b></figcaption>
-          </figure>
-          <figure class="art-card">
-            <img src="/api/skill-previews/crime-doc-dossier-editor.png" alt="">
-            <figcaption><span>Crime Doc Dossier</span><b>02</b></figcaption>
-          </figure>
-          <figure class="art-card">
-            <img src="/api/skill-previews/unable-tech-dev-reel.png" alt="">
-            <figcaption><span>Unable Tech Dev</span><b>03</b></figcaption>
-          </figure>
-          <figure class="art-card">
-            <img src="/api/skill-previews/overthinking-whatif-reel.png" alt="">
-            <figcaption><span>Overthinking What-if</span><b>04</b></figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section class="landing-steps simple-steps" aria-label="How RePlace works">
-        <div class="step">
-          <span class="step-no">01</span>
-          <h3>Update your skills</h3>
-          <p>Import a skill from GitHub, upload a <code>.zip</code> / <code>.md</code> / <code>.json</code> file, or edit files directly in your local <code>skills/</code> folder.</p>
-        </div>
-        <div class="step">
-          <span class="step-no">02</span>
-          <h3>Generate a detailed prompt</h3>
-          <p>Choose a skill, enter your topic, length, and target video AI tool. Get a complete scene-by-scene prompt immediately — copy and paste to generate your video.</p>
-        </div>
-      </section>
-    </main>
-
-    <footer class="landing-foot">
-      <span>RePlace · runs on 127.0.0.1 only</span>
-      <span>Your skills and keys stay on this PC</span>
-    </footer>
-  </div>
-
-  <!-- ── App shell (signed in) ──────────────────────────────────────────── -->
-  <div id="app-shell" class="simple-shell hidden">
-    <header class="simple-topbar">
-      <div class="simple-topbar-inner">
-        <a class="brand simple-brand" href="#/studio">
-          <span class="brand-mark" aria-hidden="true">R</span>
-          <span class="brand-text">
-            <span class="brand-name">RePlace</span>
-            <span class="brand-sub">Skills &amp; Prompts</span>
-          </span>
+      <div class="nav-actions">
+        <a
+          id="forkRepoBtn"
+          href="https://github.com/deepsingh-co/fashion-auto"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-amber btn-sm"
+          title="Fork to sync future creator skills automatically"
+        >
+          ⑂ Fork Repo
         </a>
+        <button id="discordNavBtn" class="btn btn-outline btn-sm" type="button">
+          Discord
+        </button>
+        <button id="mobileMenuBtn" class="btn btn-outline btn-sm mobile-only" type="button" aria-label="Toggle Menu">
+          ☰
+        </button>
+      </div>
+    </div>
 
-        <nav class="simple-nav" id="simple-nav" aria-label="Primary"></nav>
+    <!-- Mobile Nav Drawer -->
+    <div class="mobile-drawer hidden" id="mobileDrawer">
+      <button class="mobile-tab active" data-tab="skills">16 Skills Hub</button>
+      <button class="mobile-tab" data-tab="studio">Auto Video Studio</button>
+      <button class="mobile-tab" data-tab="explore">Explore 42K+ Skills</button>
+      <button class="mobile-tab" data-tab="gallery">Gallery</button>
+      <button class="mobile-tab" data-tab="settings">Settings</button>
+    </div>
+  </header>
 
-        <div class="simple-actions">
-          <button class="gemini-chip" id="gemini-chip" type="button"></button>
-          <span class="avatar" id="topbar-avatar" aria-hidden="true"></span>
-          <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">Sign out</button>
+  <main class="page-shell">
+    <!-- ══════════════════ TAB 1: 16 SKILLS HUB ══════════════════ -->
+    <section id="tab-skills" class="tab-panel active" aria-labelledby="skillsHeroTitle">
+      <!-- Editorial Hero -->
+      <div class="hero-card">
+        <div class="hero-eyebrow">
+          <span class="pill pill-crimson">LOCAL-FIRST • OPEN SOURCE</span>
+          <span class="pill pill-amber">ZERO CLOUD FEES</span>
+        </div>
+        <h1 id="skillsHeroTitle" class="hero-title">
+          Everything can be replaced, <span class="text-crimson">but not RePlace.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Pick from <strong>16 curated creator video styles</strong> for the 2-step Gemini App prompt workflow,
+          browse <strong>42,828+ community skills</strong>, or generate real MP4s directly on your PC with zero chatbot clutter.
+        </p>
+        <div class="hero-cta-row">
+          <button class="btn btn-crimson" data-tab-trigger="studio" type="button">Open Auto Video Studio →</button>
+          <button class="btn btn-outline" data-tab-trigger="explore" type="button">Explore 42K+ Skills</button>
+          <span class="engine-chip" id="heroEngineChip">
+            <span class="dot dot-amber"></span> Checking local engine...
+          </span>
         </div>
       </div>
-    </header>
 
-    <main id="main" class="simple-main" tabindex="-1">
-      <section id="view-studio" class="view hidden" aria-label="Prompt Builder"></section>
-      <section id="view-skills" class="view hidden" aria-label="Update Skills"></section>
-    </main>
-  </div>
-
-  <!-- ── Optional 2-Tap Gemini Key Helper ───────────────────────────────── -->
-  <div id="modal-gemini" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gk-title">
-    <div class="modal">
-      <button class="modal-close" id="gk-close" type="button" aria-label="Close">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-      <p class="eyebrow">Optional · AI Script Upgrade</p>
-      <h2 class="modal-title" id="gk-title">Connect your Gemini key (optional).</h2>
-      <p class="modal-lead">Instant skill prompts already work without a key. Add your free Gemini key only if you want AI to write the full word-for-word script and hashtags automatically.</p>
-
-      <ol class="gk-steps">
-        <li class="gk-step is-active" id="gk-step-1">
-          <span class="gk-num" id="gk-num-1">1</span>
-          <div class="gk-body">
-            <h3>Open Google AI Studio</h3>
-            <p>Opens the API keys page in a new tab. Click <strong>Create API key</strong>, then copy it.</p>
-            <a class="btn btn-dark" id="gk-open" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
-              <span class="btn-label">Open aistudio.google.com/apikey</span>
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-            </a>
+      <!-- Animated 5-Step How to Use Header -->
+      <div class="panel-card howto-card">
+        <div class="howto-head">
+          <div>
+            <span class="section-kicker">INTERACTIVE WALKTHROUGH</span>
+            <h2 class="section-title">How to Use Any Skill in 60 Seconds</h2>
           </div>
-        </li>
-        <li class="gk-step" id="gk-step-2">
-          <span class="gk-num" id="gk-num-2">2</span>
-          <div class="gk-body">
-            <h3>Paste or auto-detect your key</h3>
-            <p>Switch back to this tab or paste the key below, then click <strong>Verify &amp; connect</strong>.</p>
-            <div class="gk-detect" id="gk-detect">
-              <span class="dot" aria-hidden="true"></span>
-              <span id="gk-detect-text">Waiting for you to copy a key from Google AI Studio…</span>
+          <div class="howto-controls">
+            <button id="howtoToggleBtn" class="btn btn-outline btn-xs" type="button">⏸ Pause</button>
+          </div>
+        </div>
+        <div class="howto-steps" id="howtoSteps">
+          <button class="howto-step active" data-step="0" type="button">
+            <span class="step-num">1</span>
+            <span class="step-label">Choose Skill</span>
+            <span class="step-desc">Pick from the 16 visual boxes below</span>
+          </button>
+          <button class="howto-step" data-step="1" type="button">
+            <span class="step-num">2</span>
+            <span class="step-label">Copy Prompt 1</span>
+            <span class="step-desc">Load the full Master Skill rules</span>
+          </button>
+          <button class="howto-step" data-step="2" type="button">
+            <span class="step-num">3</span>
+            <span class="step-label">Open Gemini App</span>
+            <span class="step-desc">Paste Prompt 1 into a fresh chat</span>
+          </button>
+          <button class="howto-step" data-step="3" type="button">
+            <span class="step-num">4</span>
+            <span class="step-label">Copy Prompt 2</span>
+            <span class="step-desc">Enter your topic &amp; copy media pack</span>
+          </button>
+          <button class="howto-step" data-step="4" type="button">
+            <span class="step-num">5</span>
+            <span class="step-label">Generate Video</span>
+            <span class="step-desc">Storyboard, voiceover &amp; 1080p export</span>
+          </button>
+        </div>
+        <div class="howto-progress-track">
+          <div class="howto-progress-bar" id="howtoProgressBar"></div>
+        </div>
+      </div>
+
+      <!-- Creator Option Filter Bar -->
+      <div class="toolbar-card">
+        <div class="filter-pills" id="skillFilterPills" role="group" aria-label="Skill categories">
+          <button class="filter-pill active" data-filter="All">All 16</button>
+          <button class="filter-pill" data-filter="2D Animation">2D Animation</button>
+          <button class="filter-pill" data-filter="Documentary">Documentary</button>
+          <button class="filter-pill" data-filter="3D & Voxel">3D &amp; Voxel</button>
+          <button class="filter-pill" data-filter="Dev Reels">Dev Reels</button>
+          <button class="filter-pill" data-filter="Faceless">Faceless</button>
+          <button class="filter-pill" data-filter="Shorts">Shorts</button>
+        </div>
+        <div class="toolbar-right">
+          <input
+            type="search"
+            id="skillSearchInput"
+            class="input input-sm"
+            placeholder="Filter skills..."
+            aria-label="Filter skills"
+          />
+          <div class="view-toggle" role="group" aria-label="Layout toggle">
+            <button id="viewScrollBtn" class="toggle-btn active" type="button">↔ Scroll</button>
+            <button id="viewGridBtn" class="toggle-btn" type="button">⊞ Grid</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Marquee Scroll Container -->
+      <div id="skillsMarqueeWrap" class="marquee-wrap">
+        <div class="marquee-meta">
+          <span class="mono-label" id="skillsCountLabel">SHOWING 16 SKILLS</span>
+          <button id="marqueePauseBtn" class="btn btn-outline btn-xs" type="button">⏸ Pause Scroll</button>
+        </div>
+        <div class="marquee-viewport" id="marqueeViewport">
+          <div class="marquee-track" id="skillsMarqueeTrack"></div>
+        </div>
+      </div>
+
+      <!-- Grid Container -->
+      <div id="skillsGridWrap" class="skills-grid hidden"></div>
+    </section>
+
+    <!-- ══════════════════ TAB 2: AUTO VIDEO STUDIO ══════════════════ -->
+    <section id="tab-studio" class="tab-panel" aria-labelledby="studioHeading">
+      <!-- Top Auto-Detect Engine Status Banner -->
+      <div id="engineBanner" class="engine-banner engine-checking">
+        <div class="engine-banner-left">
+          <span class="engine-status-dot" id="engineStatusDot"></span>
+          <div>
+            <strong id="engineBannerTitle">Checking Local Engine...</strong>
+            <div class="engine-banner-sub" id="engineBannerSub">Probing Python, official mpt, FFmpeg, and Ollama at localhost:3000/api/health</div>
+          </div>
+        </div>
+        <div class="engine-banner-right">
+          <button id="copySetupCmdBtn" class="btn btn-outline btn-sm hidden" type="button">
+            Copy .\setup.ps1
+          </button>
+          <span class="mono-chip" id="engineSpecsChip">FFmpeg • mpt • Edge TTS</span>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- Left Panel: Direct 1-Screen Form (No Chatbot) -->
+        <div class="panel-card studio-form-card">
+          <div class="card-header-row">
+            <div>
+              <span class="section-kicker">NO CHATBOT • DIRECT PIPELINE</span>
+              <h2 id="studioHeading" class="section-title">Auto Video Studio</h2>
             </div>
-            <form id="gk-form" autocomplete="off" novalidate>
-              <label class="label" for="gk-key">Gemini API key</label>
-              <div class="gk-input-row">
-                <input class="input" id="gk-key" name="api_key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza… or AQ…" maxlength="300">
-                <button class="btn btn-ghost" id="gk-paste" type="button">Paste</button>
-              </div>
-              <p class="gk-error hidden" id="gk-error" role="alert"></p>
-              <p class="gk-success hidden" id="gk-success" role="status"></p>
-              <button class="btn btn-primary btn-block" id="gk-verify" type="submit">
-                <span class="btn-label">Verify &amp; connect key</span>
-              </button>
-            </form>
+            <span class="pill pill-amber">BYOK + FREE</span>
           </div>
-        </li>
-      </ol>
 
-      <p class="gk-note">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        <span>Encrypted with AES-256-GCM on this PC and never sent back to the browser.</span>
-      </p>
+          <label class="field-label" for="studioTopicInput">Video Topic</label>
+          <textarea
+            id="studioTopicInput"
+            class="textarea"
+            rows="3"
+            placeholder="e.g., Why local-first AI video tools save creators 10 hours a week..."
+          ></textarea>
+          <div class="inline-row">
+            <button id="addBatchBtn" class="btn btn-outline btn-sm" type="button">+ Add to Batch Queue</button>
+            <span class="muted-text" id="batchHintText">Queue multiple topics sequentially</span>
+          </div>
 
-      <div class="gk-foot">
-        <button class="link-btn" id="gk-signout" type="button">Sign out</button>
-        <button class="btn btn-primary hidden" id="gk-done" type="button">Back to studio</button>
+          <!-- Batch Queue List -->
+          <div id="batchQueueBox" class="batch-queue hidden">
+            <div class="batch-queue-head">
+              <span class="mono-label">BATCH QUEUE (<span id="batchQueueCount">0</span>)</span>
+              <button id="clearBatchBtn" class="link-btn" type="button">Clear all</button>
+            </div>
+            <ul id="batchQueueList" class="batch-list"></ul>
+          </div>
+
+          <!-- BYOK AI Provider Pills -->
+          <label class="field-label">AI Script Provider (BYOK)</label>
+          <div class="provider-pills" id="llmProviderPills">
+            <button class="provider-pill active" data-provider="gemini" type="button">Gemini</button>
+            <button class="provider-pill" data-provider="claude" type="button">Claude</button>
+            <button class="provider-pill" data-provider="grok" type="button">Grok</button>
+            <button class="provider-pill" data-provider="openai" type="button">OpenAI</button>
+            <button class="provider-pill" data-provider="deepseek" type="button">DeepSeek</button>
+            <button class="provider-pill" data-provider="ollama" type="button">Ollama (Free)</button>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="footageSelect">Stock Footage</label>
+              <select id="footageSelect" class="select">
+                <option value="pexels">Pexels Free (HD)</option>
+                <option value="pixabay">Pixabay Free</option>
+                <option value="editorial_cards">Editorial Cream Cards (Offline)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="voiceSelect">Voiceover Engine</label>
+              <select id="voiceSelect" class="select">
+                <option value="edge_tts">Edge TTS (Free, No Key)</option>
+                <option value="voicestudio">VoiceStudio Local (3900)</option>
+                <option value="elevenlabs">ElevenLabs (BYOK)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div>
+              <label class="field-label" for="ratioSelect">Format</label>
+              <select id="ratioSelect" class="select">
+                <option value="9:16">9:16 Shorts</option>
+                <option value="16:9">16:9 YouTube</option>
+                <option value="1:1">1:1 Square</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="subsSelect">Subtitles</label>
+              <select id="subsSelect" class="select">
+                <option value="bold_karaoke">Bold Karaoke</option>
+                <option value="clean_capsule">Clean Capsule</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="bgmSelect">Royalty-Free BGM</label>
+              <select id="bgmSelect" class="select">
+                <option value="">None (Cleared Only)</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="generateVideoBtn" class="btn btn-crimson btn-lg btn-block" type="button">
+            ▶ Generate Video Now
+          </button>
+          <p class="form-footnote">
+            Outputs saved locally in <code>videos/</code>. Uncleared default music is disabled — drop CC0 tracks into <code>bgm/royalty-free/</code>.
+          </p>
+        </div>
+
+        <!-- Right Panel: Live 5-Step Pipeline Tracker & Player -->
+        <div class="panel-card studio-output-card">
+          <div class="card-header-row">
+            <div>
+              <span class="section-kicker">LIVE RENDER PIPELINE</span>
+              <h2 class="section-title" id="activeJobTitle">Ready for Your First Render</h2>
+            </div>
+            <span class="pill pill-neutral" id="activeJobStatusPill">IDLE</span>
+          </div>
+
+          <div class="pipeline-list" id="pipelineSteps">
+            <div class="pipeline-step" data-pkey="1_script">
+              <span class="p-icon">1</span>
+              <div class="p-body"><strong>Script</strong><span class="p-detail">Waiting for topic</span></div>
+              <span class="p-state">PENDING</span>
+            </div>
+            <div class="pipeline-step" data-pkey="2_clips">
+              <span class="p-icon">2</span>
+              <div class="p-body"><strong>Stock Clips / Visual Cards</strong><span class="p-detail">Waiting</span></div>
+              <span class="p-state">PENDING</span>
+            </div>
+            <div class="pipeline-step" data-pkey="3_voice">
+              <span class="p-icon">3</span>
+              <div class="p-body"><strong>Voiceover (Edge TTS)</strong><span class="p-detail">Waiting</span></div>
+              <span class="p-state">PENDING</span>
+            </div>
+            <div class="pipeline-step" data-pkey="4_subtitles_bgm">
+              <span class="p-icon">4</span>
+              <div class="p-body"><strong>Subtitles &amp; Royalty-Free BGM</strong><span class="p-detail">Waiting</span></div>
+              <span class="p-state">PENDING</span>
+            </div>
+            <div class="pipeline-step" data-pkey="5_render">
+              <span class="p-icon">5</span>
+              <div class="p-body"><strong>Render MP4 (H.264)</strong><span class="p-detail">Waiting</span></div>
+              <span class="p-state">PENDING</span>
+            </div>
+          </div>
+
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="studioProgressFill" style="width: 0%"></div>
+          </div>
+          <div class="muted-text" id="studioNoteText">No active job yet. Configure your topic and press Generate Video Now.</div>
+
+          <!-- Embedded Video Player -->
+          <div id="studioPlayerWrap" class="video-player-wrap hidden">
+            <video id="studioVideoPlayer" controls playsinline preload="metadata"></video>
+            <div class="player-actions">
+              <a id="studioDownloadLink" class="btn btn-crimson btn-sm" href="#" download>⬇ Download MP4</a>
+              <button id="toggleEditScriptBtn" class="btn btn-outline btn-sm" type="button">✎ Edit Script &amp; Re-render</button>
+              <button id="openAutoPostBtn" class="btn btn-amber btn-sm" type="button">↗ Safe-Rate Auto-Post</button>
+            </div>
+          </div>
+
+          <!-- Edit Script & Re-render Drawer -->
+          <div id="editScriptDrawer" class="edit-script-drawer hidden">
+            <label class="field-label" for="editScriptArea">Edit Narration Script (No Chatbot Required)</label>
+            <textarea id="editScriptArea" class="textarea" rows="5"></textarea>
+            <div class="inline-row">
+              <button id="rerenderScriptBtn" class="btn btn-crimson btn-sm" type="button">↻ Re-render MP4</button>
+              <button id="cancelEditScriptBtn" class="btn btn-outline btn-sm" type="button">Close</button>
+            </div>
+          </div>
+
+          <!-- Recent Studio Jobs -->
+          <div class="recent-jobs-wrap">
+            <span class="mono-label">RECENT STUDIO JOBS</span>
+            <div id="recentJobsList" class="recent-jobs-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════ TAB 3: EXPLORE 42K+ SKILLS ══════════════════ -->
+    <section id="tab-explore" class="tab-panel" aria-labelledby="exploreHeading">
+      <div class="panel-card explore-header-card">
+        <div class="card-header-row wrap">
+          <div>
+            <span class="section-kicker">NATIVE IN-APP PROXY • AD-FREE</span>
+            <h2 id="exploreHeading" class="section-title">Explore 42,828+ Community Skills</h2>
+            <p class="muted-text" id="exploreMetaSubtitle">Indexing 61+ categories via RePlace local proxy to claudeskills.info — zero ads, zero external redirects.</p>
+          </div>
+          <span class="pill pill-neutral" id="exploreSourceBadge">Connecting...</span>
+        </div>
+
+        <div class="explore-controls">
+          <input
+            type="search"
+            id="exploreSearchInput"
+            class="input explore-search"
+            placeholder="Search 42,828+ skills (e.g., frontend, remotion, ffmpeg, seo)..."
+            aria-label="Search community skills"
+          />
+          <select id="exploreSortSelect" class="select select-sm" aria-label="Sort skills">
+            <option value="stars">Most Starred</option>
+            <option value="installs">Most Installed</option>
+          </select>
+          <button id="exploreSearchBtn" class="btn btn-crimson btn-sm" type="button">Search</button>
+        </div>
+
+        <div class="category-pills-scroll" id="exploreCategoryPills" role="group" aria-label="Explore categories"></div>
+      </div>
+
+      <div id="exploreGrid" class="explore-grid"></div>
+      <div id="exploreEmpty" class="empty-state hidden">
+        <p>No matching skills found. Try another keyword or category.</p>
+      </div>
+      <div class="explore-pagination">
+        <button id="exploreLoadMoreBtn" class="btn btn-outline hidden" type="button">Load More Skills</button>
+      </div>
+    </section>
+
+    <!-- ══════════════════ TAB 4: GALLERY ══════════════════ -->
+    <section id="tab-gallery" class="tab-panel" aria-labelledby="galleryHeading">
+      <div class="panel-card">
+        <div class="card-header-row wrap">
+          <div>
+            <span class="section-kicker">LOCAL OUTPUTS</span>
+            <h2 id="galleryHeading" class="section-title">Rendered Videos Gallery</h2>
+            <p class="muted-text">All MP4 files stored inside your local <code>videos/</code> directory.</p>
+          </div>
+          <button id="refreshGalleryBtn" class="btn btn-outline btn-sm" type="button">↻ Refresh</button>
+        </div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+        <div id="galleryEmpty" class="empty-state hidden">
+          <p>No MP4 videos found yet. Head to <strong>Auto Video Studio</strong> to render your first video.</p>
+        </div>
+      </div>
+
+      <div class="panel-card mt-20">
+        <div class="card-header-row">
+          <div>
+            <span class="section-kicker">EXPLORE IMPORTS</span>
+            <h2 class="section-title">Imported Community Skills</h2>
+          </div>
+        </div>
+        <div id="importedSkillsList" class="imported-skills-list"></div>
+      </div>
+    </section>
+
+    <!-- ══════════════════ TAB 5: SETTINGS ══════════════════ -->
+    <section id="tab-settings" class="tab-panel" aria-labelledby="settingsHeading">
+      <div class="settings-grid">
+        <div class="panel-card">
+          <div class="card-header-row">
+            <div>
+              <span class="section-kicker">LOCAL .ENV SECRETS</span>
+              <h2 id="settingsHeading" class="section-title">API Keys &amp; Providers</h2>
+            </div>
+            <span class="pill pill-green">ZERO LEAKAGE</span>
+          </div>
+          <p class="muted-text mb-16">
+            Keys are saved exclusively to your local <code>.env</code> file and are never returned to the browser in plaintext.
+          </p>
+
+          <form id="settingsForm" class="settings-form" autocomplete="off">
+            <div id="secretKeyFields" class="secret-fields"></div>
+
+            <div class="divider"></div>
+
+            <label class="field-label" for="settingOllamaUrl">Ollama Local Base URL (Free Offline LLM)</label>
+            <input id="settingOllamaUrl" class="input" type="url" placeholder="http://localhost:11434" />
+
+            <label class="field-label" for="settingDiscordUrl">Discord Community Invite URL</label>
+            <input id="settingDiscordUrl" class="input" type="url" placeholder="https://discord.gg/your-invite" />
+
+            <label class="field-label" for="settingGithubUrl">GitHub Repo URL (for Skill Links &amp; Fork Sync)</label>
+            <input id="settingGithubUrl" class="input" type="url" placeholder="https://github.com/deepsingh-co/fashion-auto" />
+
+            <div class="inline-row mt-16">
+              <button class="btn btn-crimson" type="submit">Save Settings Locally</button>
+              <span class="muted-text" id="settingsSaveMsg"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="settings-side">
+          <div class="panel-card">
+            <span class="section-kicker">1-COMMAND INSTALLER</span>
+            <h3 class="card-title">Local Setup Command</h3>
+            <p class="muted-text">Run once in PowerShell (Windows) or Bash (macOS/Linux) to verify Python, FFmpeg, and official <code>mpt</code>.</p>
+            <div class="cmd-box">
+              <code>.\setup.ps1</code>
+              <button class="btn btn-outline btn-xs" data-copy=".\setup.ps1" type="button">Copy</button>
+            </div>
+            <div class="cmd-box mt-8">
+              <code>chmod +x setup.sh &amp;&amp; ./setup.sh</code>
+              <button class="btn btn-outline btn-xs" data-copy="chmod +x setup.sh && ./setup.sh" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div class="panel-card mt-20">
+            <span class="section-kicker">UPSTREAM SYNC</span>
+            <h3 class="card-title">Fork Sync Check</h3>
+            <p class="muted-text">Check if new creator skills or prompts were pushed to the upstream GitHub repo.</p>
+            <button id="checkForkSyncBtn" class="btn btn-amber btn-sm mt-8" type="button">↻ Check Fork Sync</button>
+            <div id="forkSyncResult" class="fork-sync-result hidden"></div>
+          </div>
+
+          <div class="panel-card mt-20">
+            <span class="section-kicker">STATIC DEPLOY</span>
+            <h3 class="card-title">Export Public Landing Page</h3>
+            <p class="muted-text">Generate a standalone static <code>landing/index.html</code> for free GitHub Pages or Vercel hosting.</p>
+            <div class="cmd-box">
+              <code>python scripts/export_landing.py</code>
+              <button class="btn btn-outline btn-xs" data-copy="python scripts/export_landing.py" type="button">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>RePlace v2.0</strong> — <span>"Everything can be replaced, but not RePlace."</span>
+      </div>
+      <div class="footer-links">
+        <a id="footerRepoLink" href="https://github.com/deepsingh-co/fashion-auto" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <span>•</span>
+        <span>Local-First • MIT Engine (`mpt`)</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ══════════════════ MODAL: SKILL DETAIL ══════════════════ -->
+  <div id="skillModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="skillModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow-row">
+            <span class="pill pill-crimson" id="skillModalCategory">SKILL</span>
+            <span class="pill pill-amber" id="skillModalFormat">9:16</span>
+            <span class="pill pill-neutral" id="skillModalSource">LOCAL</span>
+          </div>
+          <h2 id="skillModalTitle" class="modal-title">Skill Title</h2>
+          <p id="skillModalSubtitle" class="muted-text"></p>
+        </div>
+        <button class="modal-close" data-close-modal="skillModal" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="skill-link-bar">
+          <a id="skillOpenLinkBtn" class="btn btn-crimson btn-sm" href="#" target="_blank" rel="noopener noreferrer">
+            ↗ Open Skill Link
+          </a>
+          <button id="skillCopyLinkBtn" class="btn btn-outline btn-sm" type="button">Copy GitHub URL</button>
+          <span class="mono-url" id="skillGithubUrlText"></span>
+        </div>
+
+        <p id="skillModalDesc" class="modal-desc"></p>
+
+        <!-- Live Topic Customizer -->
+        <div class="topic-customizer">
+          <label class="field-label" for="skillTopicLiveInput">Your Video Topic (updates Prompt 2 live)</label>
+          <input
+            type="text"
+            id="skillTopicLiveInput"
+            class="input"
+            placeholder="Type your video topic..."
+          />
+        </div>
+
+        <!-- Prompt 1 & Prompt 2 -->
+        <div class="prompt-grid">
+          <div class="prompt-box">
+            <div class="prompt-box-head">
+              <span><strong>Prompt 1</strong> — Master Skill Setup</span>
+              <button id="copyPrompt1Btn" class="btn btn-crimson btn-xs" type="button">Copy Prompt 1</button>
+            </div>
+            <pre id="skillPrompt1Text" class="prompt-pre"></pre>
+          </div>
+          <div class="prompt-box">
+            <div class="prompt-box-head">
+              <span><strong>Prompt 2</strong> — Topic + Reference Media</span>
+              <button id="copyPrompt2Btn" class="btn btn-amber btn-xs" type="button">Copy Prompt 2</button>
+            </div>
+            <pre id="skillPrompt2Text" class="prompt-pre"></pre>
+          </div>
+        </div>
+
+        <!-- Reference Media Tags -->
+        <div class="mt-16">
+          <span class="mono-label">BUNDLED REFERENCE MEDIA &amp; SPECS</span>
+          <div id="skillRefTags" class="ref-tags-row"></div>
+        </div>
+
+        <!-- 4-Stage Visual Workflow Diagram -->
+        <div class="workflow-section">
+          <span class="mono-label">HOW THIS SKILL WORKS</span>
+          <div id="skillWorkflowRow" class="workflow-row"></div>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- ══════════════════ MODAL: EXPLORE SKILL.MD PREVIEW ══════════════════ -->
+  <div id="exploreModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exploreModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="pill pill-amber" id="exploreModalCategory">COMMUNITY</span>
+          <h2 id="exploreModalTitle" class="modal-title">Skill Preview</h2>
+          <p id="exploreModalStats" class="muted-text"></p>
+        </div>
+        <button class="modal-close" data-close-modal="exploreModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="exploreModalDesc" class="modal-desc"></p>
+        <div class="inline-row wrap mb-16">
+          <button id="exploreCopyPromptBtn" class="btn btn-crimson btn-sm" type="button">Copy as Gemini Prompt</button>
+          <button id="exploreImportBtn" class="btn btn-amber btn-sm" type="button">⬇ Save to Local skills/</button>
+          <a id="exploreGithubLink" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">GitHub Source ↗</a>
+        </div>
+        <div class="prompt-box">
+          <div class="prompt-box-head">
+            <span class="mono-label">INLINE SKILL.MD PREVIEW</span>
+          </div>
+          <pre id="exploreModalMarkdown" class="prompt-pre prompt-pre-tall"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ MODAL: SAFE-RATE AUTO-POST ══════════════════ -->
+  <div id="autoPostModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="autoPostTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="pill pill-amber">ANTI-SPAM PROTECTION</span>
+          <h2 id="autoPostTitle" class="modal-title">Safe-Rate Auto-Post</h2>
+        </div>
+        <button class="modal-close" data-close-modal="autoPostModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text mb-16">
+          To protect your accounts from platform spam bans, RePlace defaults to manual <strong>Download MP4 + Metadata Pack</strong>
+          and enforces a staggered cooldown between scheduled uploads.
+        </p>
+        <label class="field-label" for="autoPostPlatform">Target Platform</label>
+        <select id="autoPostPlatform" class="select mb-12">
+          <option>YouTube Shorts</option>
+          <option>Instagram Reels</option>
+          <option>TikTok</option>
+        </select>
+        <label class="field-label" for="autoPostCooldown">Minimum Cooldown Window (hours)</label>
+        <input id="autoPostCooldown" class="input mb-12" type="number" min="1" max="48" value="4" />
+        <label class="field-label" for="autoPostCaption">Ready-to-Paste Caption</label>
+        <textarea id="autoPostCaption" class="textarea mb-12" rows="3"></textarea>
+        <div class="inline-row">
+          <button id="copyMetadataPackBtn" class="btn btn-crimson btn-sm" type="button">Copy Metadata Pack</button>
+          <button id="scheduleCooldownBtn" class="btn btn-outline btn-sm" type="button">Save Safe-Rate Reminder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ MODAL: DISCORD COMMUNITY ══════════════════ -->
+  <div id="discordModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="discordTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="pill pill-crimson">CREATOR COMMUNITY</span>
+          <h2 id="discordTitle" class="modal-title">Join the RePlace Discord</h2>
+        </div>
+        <button class="modal-close" data-close-modal="discordModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Share your custom <code>skills/</code> folders, discover new prompt templates, and get help running local AI video pipelines with other RePlace creators.
+        </p>
+        <div id="discordLinkBox" class="mt-16"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/skills.js"></script>
+  <script src="/js/studio.js"></script>
+  <script src="/js/explore.js"></script>
+  <script src="/js/gallery.js"></script>
 </body>
 </html>
