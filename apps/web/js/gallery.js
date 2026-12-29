@@ -155,6 +155,8 @@ window.RePlaceSettings = {
       document.getElementById("settingOllamaUrl").value = data.ollama_base_url || "http://localhost:11434";
       document.getElementById("settingDiscordUrl").value = data.discord_invite_url || "";
       document.getElementById("settingGithubUrl").value = data.github_repo_url || "https://github.com/deepsingh-co/fashion-auto";
+      const modelInp = document.getElementById("settingGeminiModel");
+      if (modelInp) modelInp.value = data.gemini_model || "gemini-3.5-flash-lite";
       window.RePlace.updateBrandLinks(data.github_repo_url, data.discord_invite_url);
     } catch {
       window.RePlace.toast("Failed to load Settings", "error");
@@ -168,6 +170,8 @@ window.RePlaceSettings = {
       DISCORD_INVITE_URL: document.getElementById("settingDiscordUrl").value.trim(),
       GITHUB_REPO_URL: document.getElementById("settingGithubUrl").value.trim(),
     };
+    const modelVal = (document.getElementById("settingGeminiModel")?.value || "").trim();
+    if (modelVal) updates.GEMINI_MODEL = modelVal;
     document.querySelectorAll("[data-secret-key]").forEach((input) => {
       const val = input.value.trim();
       if (val) updates[input.dataset.secretKey] = val;
@@ -187,9 +191,47 @@ window.RePlaceSettings = {
       const msg = document.getElementById("settingsSaveMsg");
       if (msg) msg.textContent = "Saved securely to local .env ✓";
       window.RePlace.toast("Settings saved to local .env!", "success");
+      window.RePlaceStudio?.refreshBgmAndJobs();
       this.load();
     } catch {
       window.RePlace.toast("Network error saving settings", "error");
+    }
+  },
+
+  async testGeminiFromSettings() {
+    const out = document.getElementById("settingsGeminiTestResult");
+    const typedKey = (document.getElementById("env_GEMINI_API_KEY")?.value || "").trim();
+    if (out) {
+      out.classList.remove("hidden", "test-ok", "test-err");
+      out.textContent = typedKey ? "Testing & saving Gemini key..." : "Testing saved Gemini key...";
+    }
+    try {
+      const r = await fetch("/api/settings/test-gemini", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: typedKey || null, save: Boolean(typedKey) }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (data.ok) {
+        if (out) {
+          out.classList.add("test-ok");
+          out.textContent = `Connected ✓ (${data.model}, ${data.latency_ms} ms)${data.saved ? " — saved to .env" : ""}`;
+        }
+        window.RePlace.toast("Gemini key verified ✓", "success");
+        window.RePlaceStudio?.refreshBgmAndJobs();
+        if (data.saved) this.load();
+      } else {
+        if (out) {
+          out.classList.add("test-err");
+          out.textContent = `Failed: ${data.error || "Unknown error"}`;
+        }
+        window.RePlace.toast("Gemini key check failed", "error");
+      }
+    } catch {
+      if (out) {
+        out.classList.add("test-err");
+        out.textContent = "Could not reach local API server.";
+      }
     }
   },
 
@@ -218,6 +260,7 @@ window.RePlaceSettings = {
 
   init() {
     document.getElementById("settingsForm")?.addEventListener("submit", (e) => this.save(e));
+    document.getElementById("settingsTestGeminiBtn")?.addEventListener("click", () => this.testGeminiFromSettings());
     document.getElementById("checkForkSyncBtn")?.addEventListener("click", () => this.checkForkSync());
   },
 };
