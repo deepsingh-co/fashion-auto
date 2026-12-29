@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from apps.api.config import get_github_repo_url
+from apps.api.services.skill_dna import get_dna_summary_for_skill
 from apps.api.services.skills_catalog import import_community_skill, list_all_skills
 
 router = APIRouter(prefix="/api/skills", tags=["skills"])
@@ -21,6 +22,13 @@ class SkillImportPayload(BaseModel):
 @router.get("")
 def get_skills():
     skills = list_all_skills()
+    for s in skills:
+        dna = get_dna_summary_for_skill(s["id"])
+        s["archetype"] = dna["archetype"]
+        s["style_variant"] = dna["style_variant"]
+        s["dna_tags"] = dna["dna_tags"]
+        s["scene_count"] = dna["scene_count"]
+        s["palette"] = dna["palette"]
     local_count = sum(1 for s in skills if s.get("installed_locally"))
     return {
         "status": "ok",
