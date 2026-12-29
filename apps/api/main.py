@@ -20,7 +20,7 @@ from apps.api.routers import explore, gallery, health, settings, skills, studio
 app = FastAPI(
     title=f"{BRAND_NAME} Local Studio API",
     description=BRAND_TAGLINE,
-    version="2.0.0",
+    version="2.5.0",
 )
 
 # Restrict CORS strictly to localhost origins
@@ -36,6 +36,17 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
+
+
+@app.middleware("http")
+async def disable_stale_ui_cache(request, call_next):
+    """Prevent browsers from serving stale local HTML/CSS/JS after updates."""
+    response = await call_next(request)
+    path = request.url.path or ""
+    if path == "/" or path.endswith((".html", ".js", ".css")):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 # Mount API routers
 app.include_router(health.router)
@@ -70,6 +81,9 @@ def serve_video_media(filepath: str):
 
 
 # Mount frontend static assets
+(WEB_DIR / "assets" / "skills").mkdir(parents=True, exist_ok=True)
+if (WEB_DIR / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=str(WEB_DIR / "assets")), name="assets")
 if (WEB_DIR / "css").is_dir():
     app.mount("/css", StaticFiles(directory=str(WEB_DIR / "css")), name="css")
 if (WEB_DIR / "js").is_dir():

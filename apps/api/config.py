@@ -21,7 +21,8 @@ BGM_DIR = ROOT_DIR / "bgm" / "royalty-free"
 DATA_DIR = ROOT_DIR / "data"
 ENV_PATH = ROOT_DIR / ".env"
 EXPLORE_CACHE_PATH = DATA_DIR / "explore_cache.json"
-JOBS_STORE_PATH = DATA_DIR / "studio_jobs.json"
+LEGACY_JOBS_STORE_PATH = DATA_DIR / "studio_jobs.json"
+JOBS_STORE_PATH = DATA_DIR / "jobs.json"
 
 # Ensure required runtime directories exist
 for _d in (SKILLS_DIR, VIDEOS_DIR, BGM_DIR, DATA_DIR):
@@ -53,6 +54,9 @@ NON_SECRET_ENV_KEYS: List[str] = [
     "OLLAMA_BASE_URL",
     "DISCORD_INVITE_URL",
     "GITHUB_REPO_URL",
+    "GEMINI_MODEL",
+    "GEMINI_TTS_MODEL",
+    "GEMINI_TTS_VOICE",
 ]
 
 ALLOWED_ENV_KEYS: List[str] = SECRET_ENV_KEYS + NON_SECRET_ENV_KEYS
@@ -60,6 +64,7 @@ ALLOWED_ENV_KEYS: List[str] = SECRET_ENV_KEYS + NON_SECRET_ENV_KEYS
 # Explicit SSRF allowlist for outbound HTTP requests
 ALLOWED_OUTBOUND_HOSTS = {
     "claudeskills.info",
+    "www.claudeskills.info",
     "raw.githubusercontent.com",
     "api.github.com",
     "api.pexels.com",
@@ -140,7 +145,15 @@ def get_env_value(key: str, default: str = "") -> str:
     env_map = read_env_map()
     if key in env_map and env_map[key] != "":
         return env_map[key].strip()
-    return (os.environ.get(key) or default).strip()
+    val = (os.environ.get(key) or "").strip()
+    if not val and key == "GEMINI_API_KEY":
+        val = (env_map.get("GOOGLE_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    return val or default
+
+
+def get_key_status() -> Dict[str, bool]:
+    """Return boolean configuration status for each secret key — NEVER plaintext."""
+    return {key: bool(get_env_value(key)) for key in SECRET_ENV_KEYS}
 
 
 def get_github_repo_url() -> str:

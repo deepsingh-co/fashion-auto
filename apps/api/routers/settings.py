@@ -15,6 +15,7 @@ from apps.api.config import (
     SECRET_ENV_KEYS,
     clear_secret_key,
     get_discord_url,
+    get_env_value,
     get_github_repo_url,
     get_key_status,
     get_ollama_base_url,
@@ -22,6 +23,7 @@ from apps.api.config import (
     list_royalty_free_bgm,
     update_env_values,
 )
+from apps.api.services.llm_router import DEFAULT_GEMINI_MODEL, test_gemini_connection
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -29,6 +31,11 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 class SettingsUpdatePayload(BaseModel):
     updates: Dict[str, Optional[str]] = Field(default_factory=dict)
     clear_keys: list[str] = Field(default_factory=list)
+
+
+class TestGeminiPayload(BaseModel):
+    api_key: Optional[str] = Field(default=None, max_length=256)
+    save: bool = Field(default=False)
 
 
 def _settings_response():
@@ -41,8 +48,22 @@ def _settings_response():
         "ollama_base_url": get_ollama_base_url(),
         "discord_invite_url": get_discord_url(),
         "github_repo_url": get_github_repo_url(),
+        "gemini_model": get_env_value("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
         "bgm_tracks": list_royalty_free_bgm(),
     }
+
+
+@router.post("/test-gemini")
+def post_test_gemini(payload: TestGeminiPayload):
+    """Test Gemini API connectivity (and optionally persist a valid key to local .env)."""
+    candidate = (payload.api_key or "").strip()
+    result = test_gemini_connection(api_key=candidate or None)
+    if result.get("ok") and payload.save and candidate:
+        update_env_values({"GEMINI_API_KEY": candidate})
+        result["saved"] = True
+    else:
+        result["saved"] = False
+    return result
 
 
 @router.get("")
