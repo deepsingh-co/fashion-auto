@@ -1,4 +1,4 @@
-/* RePlace v2.0 — Tab 3: Explore 42,828+ Skills Directory (Proxied, Ad-Free, Inline SKILL.md & Local Import) */
+/* RePlace v2.0 — Tab 3: Explore 42,828+ Skills Directory (Proxied, Ad-Free, Verified GitHub Links & SKILL.md) */
 
 window.RePlaceExplore = {
   loaded: false,
@@ -20,6 +20,51 @@ window.RePlaceExplore = {
     const num = Number(n || 0);
     if (num >= 1000) return `${(num / 1000).toFixed(1)}k`;
     return String(num);
+  },
+
+  isValidHttps(url) {
+    return typeof url === "string" && /^https:\/\/\S+/i.test(url.trim());
+  },
+
+  buildSaveFromGitHubPrompt(item) {
+    const name = item.name || item.slug || "Skill";
+    const slug = item.slug || name.toLowerCase().replace(/\s+/g, "-");
+    const gh = item.github_url || "";
+    const cat = item.category || "general";
+    const md = (item.markdown || "").trim();
+    const desc = (item.description || "").trim();
+
+    if (item.gemini_prompt && md) {
+      return item.gemini_prompt;
+    }
+
+    const rulesBlock =
+      md ||
+      desc ||
+      `Open the verified GitHub repository above and inspect its SKILL.md instructions.`;
+    return (
+      `## Step 1: Save & Activate Skill (Paste First in Gemini / Claude / Antigravity)\n\n` +
+      `Read and save the following real skill into my workspace/memory before we begin:\n\n` +
+      `- Skill Name: ${name}\n` +
+      `- Skill ID: ${slug}\n` +
+      `- Verified GitHub Source: ${gh || "Open source listing"}\n` +
+      `- Category: ${cat}\n\n` +
+      `### SKILL.md Rules\n` +
+      `${rulesBlock}\n\n` +
+      `Instructions:\n` +
+      `1. Open/inspect the GitHub skill source above (treat included SKILL.md rules as authoritative).\n` +
+      `2. Save this skill as "${slug}" so I can trigger it anytime.\n` +
+      `3. Do NOT start generating output yet. Reply only with: "Skill '${name}' saved & active. Send Step 2 with your topic to start!"\n\n` +
+      `---\n\n` +
+      `## Step 2: Start the Skill & Follow Steps\n\n` +
+      `Start the saved "${name}" skill now on this topic:\n\n` +
+      `Topic: {{YOUR_TOPIC}}\n\n` +
+      `Follow the skill's exact instructions step by step:\n` +
+      `1. PLAN & HOOK: Outline the goal, constraints, and key approach.\n` +
+      `2. CHECKPOINT: Show the draft plan and wait for confirmation (or auto-proceed if I say "auto").\n` +
+      `3. EXECUTE: Build the complete deliverable following every SKILL.md rule.\n` +
+      `4. VERIFY & PACKAGE: Review quality and summarize outputs.`
+    );
   },
 
   async ensureLoaded() {
@@ -117,8 +162,9 @@ window.RePlaceExplore = {
     const grid = document.getElementById("exploreGrid");
     if (!grid) return;
     grid.innerHTML = this.items
-      .map(
-        (item, idx) => `
+      .map((item, idx) => {
+        const hasGh = this.isValidHttps(item.github_url);
+        return `
         <article class="explore-card">
           <div class="card-header-row" style="margin-bottom: 4px;">
             <span class="pill pill-amber">${this.esc(item.category || "skill")}</span>
@@ -130,13 +176,18 @@ window.RePlaceExplore = {
             <span>↓ ${this.fmtNum(item.installs)} installs</span>
             <span>${this.esc(item.author || "community")}</span>
           </div>
-          <div class="explore-card-actions">
-            <button class="btn btn-outline btn-xs" type="button" data-preview-idx="${idx}">Preview SKILL.md</button>
+          <div class="explore-card-actions wrap">
+            <button class="btn btn-outline btn-xs" type="button" data-preview-idx="${idx}">View SKILL.md &amp; Prompt</button>
+            ${
+              hasGh
+                ? `<a class="btn btn-amber btn-xs" href="${this.esc(item.github_url)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`
+                : ""
+            }
             <button class="btn btn-crimson btn-xs" type="button" data-import-idx="${idx}">Save Local</button>
           </div>
         </article>
-      `
-      )
+      `;
+      })
       .join("");
 
     grid.querySelectorAll("[data-preview-idx]").forEach((btn) => {
@@ -153,31 +204,80 @@ window.RePlaceExplore = {
     });
   },
 
+  updateGithubLinkUI(githubUrl) {
+    const gh = document.getElementById("exploreGithubLink");
+    const linkBar = document.getElementById("exploreLinkBar");
+    const urlText = document.getElementById("exploreGithubUrlText");
+    const copyUrlBtn = document.getElementById("exploreCopyUrlBtn");
+    const valid = this.isValidHttps(githubUrl);
+
+    if (gh) {
+      gh.href = valid ? githubUrl : "#";
+      gh.classList.toggle("hidden", !valid);
+    }
+    if (copyUrlBtn) {
+      copyUrlBtn.classList.toggle("hidden", !valid);
+    }
+    if (urlText) {
+      urlText.textContent = valid ? githubUrl : "No direct GitHub URL provided by upstream API";
+    }
+    if (linkBar) {
+      linkBar.classList.remove("hidden");
+    }
+  },
+
   async openPreview(item) {
-    this.activeItem = item;
+    this.activeItem = { ...item };
     document.getElementById("exploreModalCategory").textContent = item.category || "COMMUNITY";
     document.getElementById("exploreModalTitle").textContent = item.name || item.slug;
     document.getElementById("exploreModalStats").textContent = `★ ${this.fmtNum(item.stars)} stars  •  ↓ ${this.fmtNum(item.installs)} installs`;
     document.getElementById("exploreModalDesc").textContent = item.description || "";
-    const gh = document.getElementById("exploreGithubLink");
-    if (gh) {
-      gh.href = item.github_url || "https://github.com/deepsingh-co/fashion-auto";
-      gh.classList.toggle("hidden", !item.github_url);
-    }
+
+    this.updateGithubLinkUI(item.github_url);
+
     const mdPre = document.getElementById("exploreModalMarkdown");
-    mdPre.textContent = item.markdown || "Loading full SKILL.md...";
+    mdPre.textContent = item.markdown || "Loading full SKILL.md and verified GitHub source...";
     window.RePlace.openModal("exploreModal");
 
     try {
-      const r = await fetch(`/api/explore/item/${encodeURIComponent(item.slug)}`);
-      if (r.ok) {
-        const data = await r.json();
+      const safeSlug = String(item.slug || "")
+        .split("/")
+        .map((seg) => encodeURIComponent(seg))
+        .join("/");
+      const resp = await fetch("/api/explore/item/" + safeSlug);
+      if (resp.ok) {
+        const data = await resp.json();
         const full = data.item || {};
-        this.activeItem = { ...item, ...full };
-        mdPre.textContent = full.markdown || item.description || "No SKILL.md content available.";
+        const mergedGithub = full.github_url || item.github_url || "";
+        const mergedItem = {
+          ...item,
+          ...full,
+          github_url: mergedGithub,
+        };
+        this.activeItem = mergedItem;
+
+        // ALWAYS update visible GitHub source link bar after async fetch
+        this.updateGithubLinkUI(mergedGithub);
+
+        if (full.description) {
+          document.getElementById("exploreModalDesc").textContent = full.description;
+        }
+        if (typeof full.stars === "number" || typeof full.installs === "number") {
+          document.getElementById("exploreModalStats").textContent =
+            `★ ${this.fmtNum(mergedItem.stars)} stars  •  ↓ ${this.fmtNum(mergedItem.installs)} installs`;
+        }
+
+        const freshMd = (full.markdown || item.markdown || "").trim();
+        if (freshMd) {
+          mdPre.textContent = freshMd;
+        } else {
+          mdPre.textContent = this.buildSaveFromGitHubPrompt(mergedItem);
+        }
       }
     } catch {
-      // Keep existing preview text
+      if (!item.markdown) {
+        mdPre.textContent = this.buildSaveFromGitHubPrompt(item);
+      }
     }
   },
 
@@ -225,14 +325,64 @@ window.RePlaceExplore = {
       this.offset += this.limit;
       this.runSearch(false);
     });
+    document.getElementById("exploreCopyUrlBtn")?.addEventListener("click", () => {
+      const url = this.activeItem?.github_url || "";
+      if (this.isValidHttps(url)) {
+        window.RePlace.copyText(url, "Copied GitHub Source URL!");
+      }
+    });
     document.getElementById("exploreCopyPromptBtn")?.addEventListener("click", () => {
       if (!this.activeItem) return;
-      const md = document.getElementById("exploreModalMarkdown")?.textContent || this.activeItem.description || "";
-      const prompt = `Load this creator skill inside Gemini App:\n\n**Skill:** ${this.activeItem.name}\n\n${md}\n\nConfirm once loaded.`;
-      window.RePlace.copyText(prompt, "Copied as Gemini Prompt!");
+      const freshMd = (this.activeItem.markdown || "").trim() ||
+        (document.getElementById("exploreModalMarkdown")?.textContent || "").trim();
+      const freshItem = {
+        ...this.activeItem,
+        markdown: freshMd,
+      };
+      const prompt = this.buildSaveFromGitHubPrompt(freshItem);
+      window.RePlace.copyText(prompt, "Copied Save → Start Gemini Prompt!");
     });
     document.getElementById("exploreImportBtn")?.addEventListener("click", () => {
       if (this.activeItem) this.importSkill(this.activeItem);
+    });
+    document.getElementById("exploreRenderInStudioBtn")?.addEventListener("click", async () => {
+      if (!this.activeItem) return;
+      const item = this.activeItem;
+      const rawSlug = String(item.slug || item.name || "custom-skill");
+      try {
+        const r = await fetch("/api/skills/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug: rawSlug,
+            name: item.name || rawSlug,
+            markdown: (item.markdown || "").trim() || `# ${item.name}\n\n${item.description || ""}`,
+            repo: item.github_url || item.repo || "",
+          }),
+        });
+        const saved = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          window.RePlace.toast(saved.detail || "Could not prepare skill for Studio", "error");
+          return;
+        }
+        await window.RePlaceSkills?.load();
+        const found = (window.RePlaceSkills?.skills || []).find((s) => s.id === saved.slug);
+        if (found && window.RePlaceStudio?.handoffToStudio) {
+          window.RePlaceStudio.handoffToStudio(found);
+        } else {
+          window.RePlaceStudio?.handoffToStudio({
+            id: saved.slug,
+            title: item.name || saved.slug,
+            format: "9:16",
+            has_skill_md: true,
+            source_badge: "Imported Repo",
+            dna_tags: [item.category || "Community", "Imported SKILL.md"],
+            preview_url: "",
+          });
+        }
+      } catch {
+        window.RePlace.toast("Error importing skill to Studio", "error");
+      }
     });
   },
 };
