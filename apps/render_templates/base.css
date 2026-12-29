@@ -1,0 +1,151 @@
+/* Shared offline typography & base stage rules for RePlace v2.5 Skill Templates */
+
+@font-face {
+  font-family: "Anton";
+  src: url("./fonts/Anton-Regular.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "BebasNeue";
+  src: url("./fonts/BebasNeue-Regular.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Oswald";
+  src: url("./fonts/Oswald-VF.ttf") format("truetype");
+  font-weight: 200 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("./fonts/Inter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("./fonts/Archivo.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "GeistMono";
+  src: url("./fonts/GeistMono.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "InstrumentSerif";
+  src: url("./fonts/InstrumentSerif.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Kalam";
+  src: url("./fonts/Kalam-700.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("./fonts/Poppins-500.ttf") format("truetype");
+  font-weight: 400 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("./fonts/Poppins-700.ttf") format("truetype");
+  font-weight: 600 900;
+  font-style: normal;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #111113;
+  font-family: "Inter", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.camera-rig {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: radial-gradient(circle at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+.dip-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  background: #0F0F11;
+  opacity: 0;
+}
+
+.prop-img-frame {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 4px solid rgba(24, 24, 27, 0.9);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.34);
+  background: #18181B;
+}
+
+.prop-img-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.brand-wm {
+  position: absolute;
+  bottom: 26px;
+  right: 34px;
+  font-family: "GeistMono", monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.55;
+  z-index: 45;
+}
+
+.caption-pill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: 88%;
+  text-align: center;
+  line-height: 1.25;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.caption-word {
+  display: inline-block;
+  margin: 0 0.16em;
+  transition: none;
+}

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./base.css" />
+<style>
+  #stage {
+    background: #0F172A;
+    color: #FFFFFF;
+  }
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    transition: none;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .dust-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .top-hud {
+    position: absolute;
+    top: 66px;
+    left: 56px;
+    right: 56px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 30;
+  }
+  .chapter-pill {
+    font-family: "GeistMono", monospace;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: 3px solid #18181B;
+    box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.35);
+    background: #F59E0B;
+    color: #18181B;
+  }
+  .scene-counter {
+    font-family: "GeistMono", monospace;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    padding: 8px 18px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    color: #FAF7F2;
+  }
+  .seg-bar {
+    position: absolute;
+    top: 132px;
+    left: 56px;
+    right: 56px;
+    display: flex;
+    gap: 10px;
+    z-index: 30;
+  }
+  .seg {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+  }
+  .seg > i {
+    display: block;
+    height: 100%;
+    background: #F59E0B;
+    width: 0%;
+  }
+  .keyphrase-box {
+    position: absolute;
+    top: 168px;
+    left: 56px;
+    max-width: 68%;
+    z-index: 32;
+    font-family: "Anton", sans-serif;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    line-height: 1.02;
+  }
+  .content-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 190px 56px 240px;
+    z-index: 20;
+  }
+  .is-landscape .content-stage {
+    flex-direction: row;
+    gap: 56px;
+    padding: 150px 84px 120px;
+    justify-content: space-between;
+  }
+  .is-landscape .top-hud { top: 34px; left: 64px; right: 64px; }
+  .is-landscape .seg-bar { top: 90px; left: 64px; right: 64px; }
+  .is-landscape .keyphrase-box { top: 120px; left: 64px; }
+  .anton-block {
+    text-align: center;
+    max-width: 940px;
+  }
+  .is-landscape .anton-block { text-align: left; max-width: 58%; }
+  .anton-line {
+    font-family: "Anton", sans-serif;
+    text-transform: uppercase;
+    line-height: 0.96;
+    letter-spacing: 0.015em;
+    text-shadow: 0 12px 0 rgba(0, 0, 0, 0.25);
+  }
+  .anton-highlight {
+    display: inline-block;
+    padding: 4px 20px 8px;
+    border-radius: 12px;
+    background: #F59E0B;
+    color: #18181B;
+    border: 4px solid #18181B;
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.42);
+    margin-top: 12px;
+    text-shadow: none;
+  }
+  /* Split-flap mechanical counter */
+  .flap-wrap {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    margin: 26px 0;
+  }
+  .flap-tile {
+    position: relative;
+    min-width: 96px;
+    height: 142px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #27272A 0%, #18181B 49%, #09090B 51%, #1F2024 100%);
+    border: 4px solid #F59E0B;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    display: grid;
+    place-items: center;
+    font-family: "Anton", sans-serif;
+    font-size: 98px;
+    color: #FAF7F2;
+    overflow: hidden;
+  }
+  .flap-tile::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 4px;
+    background: #09090B;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
+    transform: translateY(-50%);
+  }
+  .flap-tile.is-symbol {
+    min-width: 64px;
+    background: #F59E0B;
+    color: #18181B;
+    border-color: #18181B;
+  }
+  .flap-tile.is-symbol::after { display: none; }
+  /* Pinned source / proof card */
+  .proof-card {
+    position: relative;
+    width: 100%;
+    max-width: 820px;
+    background: #FFFDF8;
+    color: #18181B;
+    border: 5px solid #18181B;
+    border-radius: 18px;
+    padding: 36px 40px;
+    box-shadow: 14px 16px 0 rgba(0, 0, 0, 0.36);
+    margin-top: 24px;
+  }
+  .pushpin {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #EF4444 0%, #B91C1C 72%, #7F1D1D 100%);
+    border: 3px solid #18181B;
+    box-shadow: 0 8px 14px rgba(0, 0, 0, 0.38);
+  }
+  .proof-source {
+    font-family: "GeistMono", monospace;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #0F766E;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .proof-text {
+    position: relative;
+    font-family: "Inter", sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.28;
+  }
+  .hl-sweep {
+    position: relative;
+    display: inline;
+    background-image: linear-gradient(transparent 14%, rgba(250, 204, 21, 0.65) 14%, rgba(250, 204, 21, 0.65) 90%, transparent 90%);
+    background-repeat: no-repeat;
+    padding: 0 6px;
+  }
+  .prop-stage {
+    position: relative;
+    width: 460px;
+    height: 460px;
+    border-radius: 36px;
+    display: grid;
+    place-items: center;
+    margin-top: 18px;
+  }
+  .is-landscape .prop-stage { width: 420px; height: 420px; flex-shrink: 0; margin-top: 0; }
+  .stamp-badge {
+    position: absolute;
+    font-family: "Anton", sans-serif;
+    font-size: 56px;
+    letter-spacing: 0.08em;
+    padding: 10px 34px;
+    color: #DC2626;
+    border: 8px solid #DC2626;
+    border-radius: 14px;
+    background: rgba(255, 250, 240, 0.94);
+    box-shadow: 10px 10px 0 rgba(24, 24, 27, 0.85);
+    z-index: 36;
+  }
+  .desk-floor {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -60px;
+    height: 220px;
+    border-top: 4px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(180deg, rgba(15, 118, 110, 0.22) 0%, rgba(15, 23, 42, 0.72) 100%);
+    transform: perspective(700px) rotateX(45deg);
+    z-index: 8;
+  }
+  .cap-mm {
+    bottom: 118px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 3px solid #F59E0B;
+    border-radius: 16px;
+    padding: 14px 28px;
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.42);
+    font-family: "Anton", sans-serif;
+    letter-spacing: 0.03em;
+  }
+  .is-landscape .cap-mm { bottom: 38px; padding: 10px 24px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg-layer" id="bgLayer">
+    <div class="orb" id="orbA" style="width:760px;height:760px;top:-180px;left:-190px;background:radial-gradient(circle, rgba(245,158,11,0.58) 0%, rgba(245,158,11,0) 70%);"></div>
+    <div class="orb" id="orbB" style="width:720px;height:720px;bottom:40px;right:-190px;background:radial-gradient(circle, rgba(15,118,110,0.62) 0%, rgba(15,118,110,0) 70%);"></div>
+    <div class="desk-floor" id="deskFloor"></div>
+  </div>
+  <canvas class="dust-canvas" id="dustCanvas"></canvas>
+
+  <div class="camera-rig" id="camRig">
+    <div class="top-hud">
+      <div class="chapter-pill" id="chapterPill">THE MYTH</div>
+      <div class="scene-counter" id="sceneCounter">01 / 06</div>
+    </div>
+    <div class="seg-bar" id="segBar"></div>
+    <div class="keyphrase-box" id="keyphraseBox"></div>
+    <div class="content-stage" id="contentStage"></div>
+  </div>
+
+  <div class="caption-pill cap-mm" id="captionBox"></div>
+  <div class="brand-wm" id="brandWm">MEANWHILE MAYANK STYLE • REPLACE</div>
+  <div class="vignette"></div>
+  <div class="dip-overlay" id="dipOverlay"></div>
+</div>
+
+<script src="./runtime.js"></script>
+<script>
+let DATA = null;
+const dustCanvas = document.getElementById("dustCanvas");
+const dctx = dustCanvas.getContext("2d");
+
+function makeScienceSvg(idx, mood) {
+  const accent = mood === "calm_reveal" ? "#0F766E" : "#F59E0B";
+  const ring = mood === "calm_reveal" ? "#18181B" : "#FAF7F2";
+  const icons = [
+    `<circle cx="150" cy="150" r="88" fill="${accent}" stroke="#18181B" stroke-width="10"/>
+     <path d="M150 96v58l36 24" stroke="#18181B" stroke-width="14" stroke-linecap="round" fill="none"/>
+     <circle cx="150" cy="150" r="10" fill="#18181B"/>`,
+    `<rect x="64" y="64" width="172" height="172" rx="34" fill="#FFFDF8" stroke="#18181B" stroke-width="10"/>
+     <path d="M98 164c20-52 84-52 104 0" fill="none" stroke="#0F766E" stroke-width="14" stroke-linecap="round"/>
+     <circle cx="150" cy="118" r="26" fill="${accent}" stroke="#18181B" stroke-width="8"/>
+     <rect x="108" y="182" width="84" height="22" rx="10" fill="#DC2626"/>`,
+    `<ellipse cx="150" cy="150" rx="106" ry="42" fill="none" stroke="${accent}" stroke-width="10" transform="rotate(28 150 150)"/>
+     <ellipse cx="150" cy="150" rx="106" ry="42" fill="none" stroke="${ring}" stroke-width="10" transform="rotate(-28 150 150)"/>
+     <ellipse cx="150" cy="150" rx="106" ry="42" fill="none" stroke="#0F766E" stroke-width="10" transform="rotate(90 150 150)"/>
+     <circle cx="150" cy="150" r="24" fill="#DC2626" stroke="#18181B" stroke-width="8"/>`,
+    `<path d="M150 48l84 34v70c0 54-36 90-84 106-48-16-84-52-84-106V82z" fill="#0F766E" stroke="#18181B" stroke-width="10"/>
+     <path d="M112 152l26 26 52-58" stroke="#FAF7F2" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+  ];
+  return `<svg viewBox="0 0 300 300" width="330" height="330" style="filter:drop-shadow(0 24px 32px rgba(0,0,0,0.34))">${icons[idx % icons.length]}</svg>`;
+}
+
+function drawDust(t, mood, w, h) {
+  dctx.clearRect(0, 0, w, h);
+  const col = mood === "calm_reveal" ? "rgba(15,118,110,0.18)" : "rgba(250,204,21,0.28)";
+  for (let i = 0; i < 28; i++) {
+    const bx = RP.hash(i * 3.1) * w;
+    const by = RP.hash(i * 7.7) * h;
+    const r = 3 + RP.hash(i * 11.3) * 6;
+    const x = (bx + Math.sin(t * 0.65 + i) * 34 + w) % w;
+    const y = (by - t * (16 + RP.hash(i * 5.3) * 24) + h * 10) % h;
+    dctx.fillStyle = col;
+    dctx.beginPath();
+    dctx.arc(x, y, r, 0, Math.PI * 2);
+    dctx.fill();
+  }
+}
+
+window.__loadSceneData = function(data) {
+  DATA = data;
+  const isLand = data.width > data.height;
+  document.getElementById("stage").classList.toggle("is-landscape", isLand);
+  dustCanvas.width = data.width;
+  dustCanvas.height = data.height;
+  const segBar = document.getElementById("segBar");
+  segBar.innerHTML = (data.scenes || []).map(() => `<div class="seg"><i></i></div>`).join("");
+  document.getElementById("brandWm").textContent = `${(data.title || "MEANWHILE MAYANK").toUpperCase().slice(0, 26)} • REPLACE`;
+  window.__seekTo(0);
+};
+
+window.__seekTo = function(t) {
+  if (!DATA) return;
+  const { scene, idx, localT, p } = RP.findScene(DATA, t);
+  if (!scene) return;
+  const w = DATA.width, h = DATA.height;
+  const isLand = w > h;
+  const total = DATA.scenes.length;
+  const dur = Math.max(0.2, scene.duration || 3);
+
+  // Dark-to-calm background shift based on scene mood & progression
+  const bg = document.getElementById("bgLayer");
+  const orbA = document.getElementById("orbA");
+  const orbB = document.getElementById("orbB");
+  const desk = document.getElementById("deskFloor");
+  const mood = scene.mood || (idx < total / 2 ? "dark_tension" : "calm_reveal");
+  const isCalm = mood === "calm_reveal";
+  const isWarm = mood === "warm_editorial";
+
+  if (isCalm) {
+    bg.style.background = "linear-gradient(155deg, #FAF3E3 0%, #EDE1CA 100%)";
+    document.getElementById("stage").style.color = "#18181B";
+    orbA.style.background = "radial-gradient(circle, rgba(15,118,110,0.34) 0%, rgba(15,118,110,0) 70%)";
+    orbA.style.opacity = "0.85";
+    orbB.style.background = "radial-gradient(circle, rgba(245,158,11,0.38) 0%, rgba(245,158,11,0) 70%)";
+    orbB.style.opacity = "0.85";
+    desk.style.background = "linear-gradient(180deg, rgba(15,118,110,0.14), rgba(24,24,27,0.18))";
+    desk.style.borderTopColor = "rgba(24,24,27,0.18)";
+  } else if (isWarm) {
+    bg.style.background = "linear-gradient(160deg, #271A0E 0%, #452811 55%, #1A1410 100%)";
+    document.getElementById("stage").style.color = "#FAF7F2";
+    orbA.style.background = "radial-gradient(circle, rgba(245,158,11,0.58) 0%, rgba(245,158,11,0) 70%)";
+    orbA.style.opacity = "0.95";
+    orbB.style.background = "radial-gradient(circle, rgba(220,38,38,0.42) 0%, rgba(220,38,38,0) 70%)";
+    orbB.style.opacity = "0.85";
+  } else {
+    bg.style.background = "linear-gradient(165deg, #090D16 0%, #102033 55%, #0F172A 100%)";
+    document.getElementById("stage").style.color = "#FAF7F2";
+    orbA.style.background = "radial-gradient(circle, rgba(220,38,38,0.46) 0%, rgba(220,38,38,0) 70%)";
+    orbA.style.opacity = "0.9";
+    orbB.style.background = "radial-gradient(circle, rgba(15,118,110,0.54) 0%, rgba(15,118,110,0) 70%)";
+    orbB.style.opacity = "0.95";
+  }
+  orbA.style.transform = `translate3d(${Math.sin(t * 0.6) * 40}px, ${Math.cos(t * 0.5) * 30}px, 0)`;
+  orbB.style.transform = `translate3d(${Math.cos(t * 0.55) * 35}px, ${Math.sin(t * 0.45) * 35}px, 0)`;
+  drawDust(t, mood, w, h);
+
+  // Camera & dip transition
+  document.getElementById("camRig").style.transform = RP.cameraTransform(scene.camera_motion, p, localT, dur);
+  document.getElementById("dipOverlay").style.opacity = String(RP.dipOpacity(localT, dur));
+
+  // Top HUD + progress segments
+  const pill = document.getElementById("chapterPill");
+  pill.textContent = (scene.chapter_label || "FACT CHECK").toUpperCase();
+  pill.style.background = isCalm ? "#0F766E" : "#F59E0B";
+  pill.style.color = isCalm ? "#FFFFFF" : "#18181B";
+  document.getElementById("sceneCounter").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+
+  document.querySelectorAll("#segBar .seg > i").forEach((el, i) => {
+    el.style.width = i < idx ? "100%" : i === idx ? `${(p * 100).toFixed(1)}%` : "0%";
+    el.style.background = isCalm ? "#0F766E" : "#F59E0B";
+  });
+
+  // Top-left animated word-by-word keyphrase accent (small label when headline is large)
+  const kp = document.getElementById("keyphraseBox");
+  kp.style.fontSize = isLand ? "24px" : "28px";
+  kp.style.color = isCalm ? "rgba(24,24,27,0.52)" : "rgba(255,255,255,0.55)";
+  kp.textContent = scene.scene_type === "two_line_anton_title" ? "" : `${scene.headline_top || ""}`;
+
+  // Entrance animations
+  const eTitle = RP.easeOutBack(RP.clamp(localT / 0.48), 1.45);
+  const eSub = RP.easeOutBack(RP.clamp((localT - 0.14) / 0.48), 1.35);
+  const eCard = RP.easeOutBack(RP.clamp((localT - 0.24) / 0.55), 1.25);
+  const hlPct = (RP.easeOutCubic(RP.clamp((localT - 0.45) / 0.65)) * 100).toFixed(1);
+  const titleSize = isLand ? "86px" : "104px";
+  const subSize = isLand ? "70px" : "86px";
+
+  const hasProp = Boolean(scene.prop_image_url);
+  const propHtml = hasProp
+    ? `<div class="prop-img-frame" style="width:${isLand ? 420 : 480}px;height:${isLand ? 420 : 480}px;transform:translateY(${((1 - eCard) * 54 + Math.sin(localT * 2.2) * 8).toFixed(1)}px) rotate(${(idx % 2 ? 2.5 : -2.5).toFixed(1)}deg)"><img src="${RP.esc(scene.prop_image_url)}" /></div>`
+    : `<div class="prop-stage" style="transform:translateY(${((1 - eCard) * 52 + Math.sin(localT * 2.0) * 10).toFixed(1)}px) scale(${RP.lerp(0.82, 1, eCard).toFixed(3)})">${makeScienceSvg(idx, mood)}</div>`;
+
+  let bodyHtml = "";
+  const st = scene.scene_type || "two_line_anton_title";
+
+  if (st === "split_flap_counter") {
+    const parsed = RP.parseCounter(scene.counter_value || "94%");
+    const displayStr = RP.formatCounter(parsed, RP.clamp((localT - 0.1) / 1.15));
+    const flipPulse = localT < 1.2 ? Math.abs(Math.sin(localT * 22)) : 0;
+    const tiles = displayStr.split("").map((ch) => {
+      if (ch === " ") return `<div style="width:22px"></div>`;
+      const isSym = !/[0-9]/.test(ch);
+      const tilt = !isSym ? `transform:rotateX(${(flipPulse * 28).toFixed(1)}deg)` : "";
+      return `<div class="flap-tile ${isSym ? "is-symbol" : ""}" style="${tilt}">${RP.esc(ch)}</div>`;
+    }).join("");
+    bodyHtml = `
+      <div class="anton-block">
+        <div class="anton-line" style="font-size:${isLand ? 60 : 72}px;transform:translateY(${((1 - eTitle) * 34).toFixed(1)}px);opacity:${RP.clamp(localT / 0.2)}">${RP.esc(scene.headline_top || "THE REAL NUMBER")}</div>
+        <div class="flap-wrap" style="transform:scale(${RP.lerp(0.85, 1, eSub).toFixed(3)})">${tiles}</div>
+        <div class="anton-highlight" style="font-family:'Anton',sans-serif;font-size:${isLand ? 42 : 52}px;transform:translateY(${((1 - eCard) * 28).toFixed(1)}px)">${RP.esc(scene.headline_bottom || "SCIENCE EXPLAINED")}</div>
+        ${scene.source_badge ? `<div style="margin-top:22px;font-family:'GeistMono',monospace;font-size:21px;font-weight:800;opacity:0.86">SOURCE: ${RP.esc(scene.source_badge)}</div>` : ""}
+      </div>
+      ${isLand ? propHtml : ""}
+    `;
+  } else if (st === "pinned_source_card") {
+    const tilt = idx % 2 === 0 ? -1.8 : 1.8;
+    bodyHtml = `
+      <div style="width:100%;max-width:${isLand ? "58%" : "860px"};text-align:${isLand ? "left" : "center"}">
+        <div class="anton-line" style="font-size:${isLand ? 60 : 74}px;transform:translateY(${((1 - eTitle) * 32).toFixed(1)}px)">${RP.esc(scene.headline_top || "PROOF CHECK")}</div>
+        <div class="proof-card" style="transform:translateY(${((1 - eCard) * 60).toFixed(1)}px) rotate(${tilt}deg) scale(${RP.lerp(0.92, 1, eCard).toFixed(3)})">
+          <div class="pushpin"></div>
+          <div class="proof-source">PINNED PROOF • ${RP.esc(scene.source_badge || "SCIENCE BRIEF")}</div>
+          <div class="proof-text">
+            <span class="hl-sweep" style="background-size:${hlPct}% 100%">${RP.esc(scene.headline_bottom || scene.narration.slice(0, 72))}</span>
+          </div>
+        </div>
+      </div>
+      ${isLand ? propHtml : ""}
+    `;
+  } else if (st === "stamp_slam") {
+    const stampIn = RP.easeOutBack(RP.clamp((localT - 0.25) / 0.28), 2.1);
+    const stampScale = RP.lerp(2.4, 1.0, RP.clamp((localT - 0.25) / 0.22));
+    bodyHtml = `
+      <div class="anton-block" style="position:relative">
+        <div class="anton-line" style="font-size:${titleSize};transform:translateY(${((1 - eTitle) * 40).toFixed(1)}px)">${RP.esc(scene.headline_top || "MYTH")}</div>
+        <div class="anton-line" style="font-size:${subSize};opacity:0.88;margin-top:8px">${RP.esc(scene.headline_bottom || "BUSTED")}</div>
+        <div style="margin-top:36px;display:inline-block;position:relative;transform:scale(${stampScale.toFixed(3)}) rotate(-9deg);opacity:${localT > 0.24 ? 1 : 0}">
+          <div class="stamp-badge" style="position:relative">${RP.esc(scene.counter_value || "MYTH BUSTED")}</div>
+        </div>
+      </div>
+      ${isLand ? propHtml : ""}
+    `;
+  } else {
+    // two_line_anton_title | illustrated_stage
+    bodyHtml = `
+      <div class="anton-block">
+        <div class="anton-line" style="font-size:${titleSize};transform:translateY(${((1 - eTitle) * 46).toFixed(1)}px);opacity:${RP.clamp(localT / 0.16)}">${RP.esc(scene.headline_top || DATA.title)}</div>
+        <div class="anton-highlight" style="font-family:'Anton',sans-serif;font-size:${subSize};transform:translateY(${((1 - eSub) * 42).toFixed(1)}px) rotate(${(idx % 2 === 0 ? -1.4 : 1.4)}deg)">${RP.esc(scene.headline_bottom || scene.chapter_label)}</div>
+      </div>
+      ${propHtml}
+    `;
+  }
+
+  document.getElementById("contentStage").innerHTML = bodyHtml;
+
+  // Dynamic word-synced captions (hidden when FFmpeg burns external .ass track)
+  const cap = document.getElementById("captionBox");
+  if (DATA.render_html_captions === false) {
+    cap.style.display = "none";
+    return;
+  }
+  cap.style.display = "";
+  const win = RP.captionWindow(scene, localT, isLand ? 7 : 5);
+  cap.style.fontSize = isLand ? "38px" : "48px";
+  cap.style.background = isCalm ? "rgba(24,24,27,0.92)" : "rgba(15,23,42,0.88)";
+  cap.style.borderColor = isCalm ? "#0F766E" : "#F59E0B";
+  cap.innerHTML = win.words.map((wt) => {
+    const color = wt.active ? "#F59E0B" : wt.spoken ? "#FFFFFF" : "rgba(255,255,255,0.45)";
+    const scale = wt.active ? "scale(1.08)" : "scale(1)";
+    return `<span class="caption-word" style="color:${color};transform:${scale}">${RP.esc(wt.word)}</span>`;
+  }).join("");
+};
+</script>
+</body>
+</html>

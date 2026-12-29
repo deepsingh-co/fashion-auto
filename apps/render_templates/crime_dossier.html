@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./base.css" />
+<style>
+  #stage { background: #EDE2C8; color: #2A2118; }
+  .parchment {
+    position: absolute;
+    inset: 0;
+    background-color: #EDE2C8;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(160, 140, 102, 0.28) 48px),
+      radial-gradient(circle at 20% 20%, rgba(255, 250, 235, 0.55), transparent 60%),
+      radial-gradient(circle at 80% 80%, rgba(120, 95, 62, 0.25), transparent 62%);
+  }
+  .dark-archive {
+    background-color: #0D1520 !important;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(217, 119, 6, 0.08) 48px),
+      radial-gradient(circle at 50% 35%, rgba(217, 119, 6, 0.14), transparent 58%) !important;
+  }
+  .folder-bar {
+    position: absolute;
+    top: 64px;
+    left: 54px;
+    right: 54px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 30;
+  }
+  .folder-tab {
+    background: #DCCCA8;
+    color: #2A2118;
+    border: 3px solid #2A2118;
+    border-bottom: 6px solid #9B1C1C;
+    border-radius: 10px 10px 4px 4px;
+    padding: 10px 22px;
+    font-family: "GeistMono", monospace;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    box-shadow: 5px 5px 0 rgba(42, 33, 24, 0.28);
+  }
+  .page-tag {
+    font-family: "GeistMono", monospace;
+    font-size: 19px;
+    font-weight: 800;
+    color: #9B1C1C;
+    background: #F7EEDB;
+    border: 3px solid #2A2118;
+    padding: 8px 16px;
+    border-radius: 6px;
+  }
+  .film-strip {
+    position: absolute;
+    top: 132px;
+    left: 54px;
+    right: 54px;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    background: #2A2118;
+    border-radius: 8px;
+    z-index: 30;
+  }
+  .film-cell {
+    flex: 1;
+    height: 16px;
+    background: #4A3E31;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .film-cell > i { display: block; height: 100%; width: 0%; background: #9B1C1C; }
+  .thread-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .content-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 168px 54px 240px;
+    z-index: 22;
+  }
+  .is-landscape .content-stage { flex-direction: row; gap: 46px; padding: 148px 80px 120px; justify-content: space-between; }
+  .evidence-card {
+    position: relative;
+    background: #F7EEDB;
+    color: #2A2118;
+    border: 4px solid #2A2118;
+    padding: 36px 40px;
+    box-shadow: 10px 14px 24px rgba(42, 33, 24, 0.34);
+    max-width: 860px;
+    width: 100%;
+    clip-path: polygon(0% 1%, 6% 0%, 19% 2%, 34% 0%, 52% 1%, 71% 0%, 88% 2%, 100% 0%, 99% 25%, 100% 60%, 99% 98%, 82% 100%, 60% 98%, 35% 100%, 14% 98%, 0% 100%, 1% 52%);
+  }
+  .tape-strip {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    width: 150px;
+    height: 34px;
+    background: rgba(242, 226, 175, 0.72);
+    border: 1.5px solid rgba(110, 90, 50, 0.35);
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  .red-pin {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #DC2626, #7F1D1D);
+    border: 2.5px solid #18181B;
+    box-shadow: 0 5px 8px rgba(0, 0, 0, 0.35);
+  }
+  .stamp-red {
+    display: inline-block;
+    border: 6px double #9B1C1C;
+    color: #9B1C1C;
+    font-family: "GeistMono", monospace;
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: 0.14em;
+    padding: 8px 20px;
+    text-transform: uppercase;
+    transform: rotate(-7deg);
+    background: rgba(247, 238, 219, 0.85);
+  }
+  .serif-head {
+    font-family: "InstrumentSerif", serif;
+    line-height: 1.04;
+    margin: 18px 0 14px;
+  }
+  .type-notes {
+    font-family: "GeistMono", monospace;
+    font-size: 27px;
+    line-height: 1.4;
+    border-left: 6px solid #9B1C1C;
+    padding-left: 20px;
+    margin-top: 14px;
+  }
+  .hl-yellow {
+    background-image: linear-gradient(transparent 12%, rgba(250, 204, 21, 0.65) 12%, rgba(250, 204, 21, 0.65) 88%, transparent 88%);
+    background-repeat: no-repeat;
+    padding: 0 4px;
+  }
+  .polaroid {
+    position: relative;
+    background: #FFFDF7;
+    padding: 16px 16px 46px;
+    border: 3px solid #2A2118;
+    box-shadow: 10px 12px 24px rgba(0, 0, 0, 0.36);
+    margin-top: 26px;
+  }
+  .clipping-cap {
+    bottom: 108px;
+    background: #F7EEDB;
+    color: #2A2118;
+    border: 4px solid #2A2118;
+    padding: 14px 26px;
+    font-family: "GeistMono", monospace;
+    box-shadow: 6px 8px 0 rgba(42, 33, 24, 0.45);
+    transform: translateX(-50%) rotate(-0.8deg) !important;
+  }
+  .is-landscape .clipping-cap { bottom: 36px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="parchment" id="bgEl"></div>
+  <div class="camera-rig" id="camRig">
+    <svg class="thread-svg" id="threadSvg" viewBox="0 0 1080 1920" preserveAspectRatio="none"></svg>
+    <div class="folder-bar">
+      <div class="folder-tab" id="folderTab">CASE FILE • REPLACE ARCHIVE</div>
+      <div class="page-tag" id="pageTag">PAGE 01 / 06</div>
+    </div>
+    <div class="film-strip" id="filmStrip"></div>
+    <div class="content-stage" id="contentStage"></div>
+  </div>
+  <div class="caption-pill clipping-cap" id="captionBox"></div>
+  <div class="brand-wm" id="wm" style="color:#9B1C1C">ARCHIVE DOSSIER • REPLACE</div>
+  <div class="vignette"></div>
+  <div class="dip-overlay" id="dipOverlay"></div>
+</div>
+<script src="./runtime.js"></script>
+<script>
+let DATA = null;
+window.__loadSceneData = function(data) {
+  DATA = data;
+  const isLand = data.width > data.height;
+  document.getElementById("stage").classList.toggle("is-landscape", isLand);
+  const svg = document.getElementById("threadSvg");
+  svg.setAttribute("viewBox", `0 0 ${data.width} ${data.height}`);
+  document.getElementById("filmStrip").innerHTML = (data.scenes || []).map(() => `<div class="film-cell"><i></i></div>`).join("");
+  if (data.style_variant === "dark_archive_doc") {
+    document.getElementById("bgEl").classList.add("dark-archive");
+    document.getElementById("wm").style.color = "#D97706";
+  }
+  window.__seekTo(0);
+};
+
+window.__seekTo = function(t) {
+  if (!DATA) return;
+  const { scene, idx, localT, p } = RP.findScene(DATA, t);
+  if (!scene) return;
+  const w = DATA.width, h = DATA.height;
+  const isLand = w > h;
+  const dur = Math.max(0.2, scene.duration || 3);
+  const isDarkDoc = DATA.style_variant === "dark_archive_doc";
+
+  document.getElementById("camRig").style.transform = RP.cameraTransform(scene.camera_motion, p, localT, dur);
+  document.getElementById("dipOverlay").style.opacity = String(RP.dipOpacity(localT, dur));
+  document.getElementById("folderTab").textContent = isDarkDoc ? `ARCHIVE FILE • ${scene.chapter_label || "DOCUMENTARY"}` : `CASE FILE • ${scene.chapter_label || "EVIDENCE"}`;
+  document.getElementById("pageTag").textContent = `PAGE ${String(idx + 1).padStart(2, "0")} / ${String(DATA.scenes.length).padStart(2, "0")}`;
+
+  document.querySelectorAll("#filmStrip .film-cell > i").forEach((el, i) => {
+    el.style.width = i < idx ? "100%" : i === idx ? `${(p * 100).toFixed(1)}%` : "0%";
+    el.style.background = i < idx ? "#8C6D46" : "#9B1C1C";
+  });
+
+  // Animated red-thread SVG connecting pins across the board
+  const drawProg = RP.easeOutCubic(RP.clamp((localT - 0.08) / 1.1));
+  const x1 = w * 0.14, y1 = h * 0.22;
+  const x2 = w * 0.82, y2 = h * 0.30;
+  const x3 = w * 0.24, y3 = h * 0.69;
+  const x4 = w * 0.84, y4 = h * 0.72;
+  const pathLen = 2800;
+  document.getElementById("threadSvg").innerHTML = `
+    <path d="M ${x1} ${y1} Q ${w * 0.48} ${h * 0.17} ${x2} ${y2} T ${x3} ${y3} Q ${w * 0.56} ${h * 0.79} ${x4} ${y4}"
+      fill="none" stroke="#9B1C1C" stroke-width="5" stroke-dasharray="${pathLen}" stroke-dashoffset="${(pathLen * (1 - drawProg)).toFixed(1)}" opacity="0.82" />
+    <circle cx="${x1}" cy="${y1}" r="11" fill="#9B1C1C" stroke="#18181B" stroke-width="3"/>
+    <circle cx="${x2}" cy="${y2}" r="11" fill="#9B1C1C" stroke="#18181B" stroke-width="3"/>
+    <circle cx="${x3}" cy="${y3}" r="11" fill="#9B1C1C" stroke="#18181B" stroke-width="3"/>
+    <circle cx="${x4}" cy="${y4}" r="11" fill="#9B1C1C" stroke="#18181B" stroke-width="3"/>
+  `;
+
+  // Typewriter reveal for date stamp & notes
+  const dateStamp = `${scene.source_badge || "FILE REF • ARCHIVE"}`;
+  const typedLen = Math.ceil(RP.clamp(localT / 0.85) * dateStamp.length);
+  const typedDate = dateStamp.slice(0, typedLen) + (Math.floor(localT * 6) % 2 === 0 && typedLen < dateStamp.length ? "_" : "");
+
+  const eCard = RP.easeOutBack(RP.clamp(localT / 0.5), 1.15);
+  const stampScale = RP.lerp(2.2, 1.0, RP.clamp((localT - 0.3) / 0.22));
+  const hlPct = (RP.easeOutCubic(RP.clamp((localT - 0.45) / 0.7)) * 100).toFixed(1);
+  const cardTilt = idx % 2 === 0 ? -1.4 : 1.4;
+
+  const visualBox = scene.prop_image_url
+    ? `<div class="polaroid" style="width:${isLand ? 380 : 480}px;transform:rotate(${-cardTilt * 1.6}deg) translateY(${((1 - eCard) * 40).toFixed(1)}px)">
+         <div class="tape-strip"></div>
+         <img src="${RP.esc(scene.prop_image_url)}" style="width:100%;height:${isLand ? 300 : 340}px;object-fit:cover;filter:sepia(0.38) contrast(1.08)"/>
+         <div style="font-family:'GeistMono',monospace;font-size:17px;font-weight:800;margin-top:10px;text-align:center;color:#2A2118">EXHIBIT ${String(idx + 1).padStart(2, "0")}</div>
+       </div>`
+    : `<div class="polaroid" style="width:${isLand ? 340 : 460}px;transform:rotate(${-cardTilt * 1.6}deg) translateY(${((1 - eCard) * 40).toFixed(1)}px)">
+         <div class="tape-strip"></div>
+         <svg viewBox="0 0 360 220" width="100%" height="${isLand ? 220 : 210}" style="background:#2A2118;border:2px solid #2A2118">
+           <rect x="24" y="24" width="312" height="172" fill="#3B5162" opacity="0.5"/>
+           <circle cx="110" cy="110" r="38" fill="none" stroke="#F7EEDB" stroke-width="4"/>
+           <line x1="148" y1="110" x2="256" y2="86" stroke="#9B1C1C" stroke-width="5"/>
+           <line x1="148" y1="110" x2="262" y2="142" stroke="#FACC15" stroke-width="4"/>
+           <circle cx="256" cy="86" r="10" fill="#9B1C1C"/>
+           <circle cx="262" cy="142" r="10" fill="#FACC15"/>
+           <text x="180" y="182" fill="#EDE2C8" font-family="GeistMono,monospace" font-size="16" text-anchor="middle">EXHIBIT #${String(idx + 1).padStart(2, "0")} — VERIFIED</text>
+         </svg>
+         <div style="font-family:'GeistMono',monospace;font-size:17px;font-weight:800;margin-top:10px;text-align:center;color:#2A2118">${RP.esc((scene.chapter_label || "CLUE").toUpperCase())}</div>
+       </div>`;
+
+  const displayNum = scene.counter_value ? `<div style="font-family:'Anton',sans-serif;font-size:66px;color:#9B1C1C;line-height:1;margin-top:10px">${RP.esc(scene.counter_value)}</div>` : "";
+
+  document.getElementById("contentStage").innerHTML = `
+    <div class="evidence-card" style="transform:translateY(${((1 - eCard) * 44).toFixed(1)}px) rotate(${cardTilt}deg);max-width:${isLand ? "58%" : "860px"}">
+      <div class="tape-strip"></div>
+      <div class="red-pin" style="top:18px;left:18px"></div>
+      <div class="red-pin" style="top:18px;right:18px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px">
+        <div style="font-family:'GeistMono',monospace;font-size:20px;font-weight:800;color:#3B5162">${RP.esc(typedDate)}</div>
+        <div class="stamp-red" style="transform:rotate(-7deg) scale(${stampScale.toFixed(3)});opacity:${localT > 0.28 ? 1 : 0}">${RP.esc(scene.chapter_label || "DOSSIER")}</div>
+      </div>
+      <div class="serif-head" style="font-size:${isLand ? 68 : 82}px">${RP.esc(scene.headline_top || DATA.title)}</div>
+      ${displayNum}
+      <div class="type-notes">
+        <span class="hl-yellow" style="background-size:${hlPct}% 100%">${RP.esc(scene.headline_bottom || scene.narration.slice(0, 88))}</span>
+      </div>
+    </div>
+    ${visualBox}
+  `;
+
+  const cap = document.getElementById("captionBox");
+  if (DATA.render_html_captions === false) {
+    cap.style.display = "none";
+    return;
+  }
+  cap.style.display = "";
+  const win = RP.captionWindow(scene, localT, isLand ? 7 : 5);
+  cap.style.fontSize = isLand ? "28px" : "36px";
+  cap.innerHTML = `<span style="color:#9B1C1C;font-weight:900;margin-right:10px">CLIPPING:</span>` + win.words.map((wt) => {
+    const col = wt.active ? "#9B1C1C" : wt.spoken ? "#2A2118" : "rgba(42,33,24,0.42)";
+    return `<span class="caption-word" style="color:${col}">${RP.esc(wt.word)}</span>`;
+  }).join("");
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./base.css" />
+<style>
+  #stage { background: #22303F; color: #FFF7E8; }
+  .world-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+  .camera-rig {
+    z-index: 15;
+  }
+  .top-pill {
+    position: absolute;
+    top: 64px;
+    left: 54px;
+    z-index: 30;
+    padding: 10px 24px;
+    border-radius: 999px;
+    border: 4px solid #18181B;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.34);
+    font-family: "GeistMono", monospace;
+    font-size: 20px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  .dot-prog {
+    position: absolute;
+    top: 76px;
+    right: 54px;
+    display: flex;
+    gap: 12px;
+    z-index: 30;
+  }
+  .p-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 3px solid #18181B;
+    background: rgba(255, 255, 255, 0.35);
+  }
+  .content-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 148px 56px 240px;
+    z-index: 22;
+  }
+  .is-landscape .content-stage { flex-direction: row; align-items: center; justify-content: space-between; padding: 120px 84px 120px; }
+  .thought-card {
+    position: relative;
+    background: #FFF7E8;
+    color: #231C18;
+    border: 6px solid #231C18;
+    border-radius: 36px;
+    padding: 36px 42px;
+    max-width: 860px;
+    width: 100%;
+    box-shadow: 12px 14px 0 rgba(0, 0, 0, 0.36);
+  }
+  .thought-card.is-felt {
+    border-style: dashed;
+    border-color: #78350F;
+    border-radius: 26px;
+  }
+  .thought-card.is-thriller {
+    background: #1C1917;
+    color: #FAF7F2;
+    border-color: #DC2626;
+    border-radius: 8px;
+    box-shadow: 12px 12px 0 #DC2626;
+  }
+  .depth-meter {
+    position: absolute;
+    right: 48px;
+    top: 130px;
+    background: rgba(6, 35, 56, 0.85);
+    color: #38BDF8;
+    border: 3px solid #38BDF8;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-family: "GeistMono", monospace;
+    font-weight: 900;
+    font-size: 24px;
+    z-index: 30;
+  }
+  .cap-story {
+    bottom: 112px;
+    background: #FFF7E8;
+    color: #231C18;
+    border: 4px solid #231C18;
+    border-radius: 999px;
+    padding: 14px 32px;
+    font-family: "Poppins", sans-serif;
+    box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35);
+  }
+  .is-landscape .cap-story { bottom: 38px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas class="world-canvas" id="worldCanvas"></canvas>
+  <div class="camera-rig" id="camRig">
+    <div class="top-pill" id="topPill">STORY</div>
+    <div class="dot-prog" id="dotProg"></div>
+    <div class="depth-meter hidden" id="depthMeter" style="display:none">0m</div>
+    <div class="content-stage" id="contentStage"></div>
+  </div>
+  <div class="caption-pill cap-story" id="captionBox"></div>
+  <div class="brand-wm" id="wm">STORY STAGE • REPLACE</div>
+  <div class="vignette"></div>
+  <div class="dip-overlay" id="dipOverlay"></div>
+</div>
+<script src="./runtime.js"></script>
+<script>
+let DATA = null;
+const wc = document.getElementById("worldCanvas");
+const wctx = wc.getContext("2d");
+
+function drawWorld(variant, t, idx, w, h, mood) {
+  wctx.clearRect(0, 0, w, h);
+  if (variant === "water_deep") {
+    const g = wctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#0E7490");
+    g.addColorStop(0.5, "#0C4A6E");
+    g.addColorStop(1, "#041827");
+    wctx.fillStyle = g;
+    wctx.fillRect(0, 0, w, h);
+    // Volumetric god rays
+    for (let i = 0; i < 6; i++) {
+      const rx = w * (0.1 + i * 0.16) + Math.sin(t * 0.45 + i) * 32;
+      const rg = wctx.createLinearGradient(rx, 0, rx + 120, h * 0.78);
+      rg.addColorStop(0, "rgba(186,230,253,0.22)");
+      rg.addColorStop(1, "rgba(186,230,253,0)");
+      wctx.fillStyle = rg;
+      wctx.beginPath();
+      wctx.moveTo(rx - 40, 0);
+      wctx.lineTo(rx + 60, 0);
+      wctx.lineTo(rx + 210, h * 0.85);
+      wctx.lineTo(rx - 90, h * 0.85);
+      wctx.closePath();
+      wctx.fill();
+    }
+    // Parallax silhouettes & drifting bubbles
+    wctx.fillStyle = "rgba(2, 16, 28, 0.72)";
+    wctx.beginPath();
+    wctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 40) {
+      wctx.lineTo(x, h * 0.86 + Math.sin(x * 0.008 + t * 0.3) * 26);
+    }
+    wctx.lineTo(w, h);
+    wctx.closePath();
+    wctx.fill();
+    wctx.fillStyle = "rgba(186,230,253,0.42)";
+    for (let i = 0; i < 34; i++) {
+      const bx = (RP.hash(i * 5) * w + Math.sin(t + i) * 20) % w;
+      const by = (RP.hash(i * 9) * h - t * (28 + RP.hash(i) * 40) + h * 10) % h;
+      wctx.beginPath();
+      wctx.arc(bx, by, 2.5 + RP.hash(i * 13) * 5.5, 0, Math.PI * 2);
+      wctx.fill();
+    }
+  } else if (variant === "kaagaz_thriller") {
+    wctx.fillStyle = "#1C1917";
+    wctx.fillRect(0, 0, w, h);
+    // Subtle crimson hazard scanlines
+    wctx.fillStyle = "rgba(220,38,38,0.08)";
+    for (let y = 0; y < h; y += 14) wctx.fillRect(0, y, w, 3);
+    const pulse = 0.14 + Math.sin(t * 4.5) * 0.08;
+    const rg = wctx.createRadialGradient(w / 2, h / 2, 120, w / 2, h / 2, w * 0.8);
+    rg.addColorStop(0, "rgba(220,38,38,0)");
+    rg.addColorStop(1, `rgba(220,38,38,${pulse.toFixed(3)})`);
+    wctx.fillStyle = rg;
+    wctx.fillRect(0, 0, w, h);
+  } else if (variant === "felt_diorama") {
+    wctx.fillStyle = "#F5E9D3";
+    wctx.fillRect(0, 0, w, h);
+    // Warm wool-felt quilt hills
+    const cols = ["#D97706", "#B45309", "#166534"];
+    cols.forEach((c, ci) => {
+      wctx.fillStyle = c;
+      wctx.beginPath();
+      wctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 30) {
+        wctx.lineTo(x, h * (0.68 + ci * 0.09) + Math.sin(x * 0.005 + ci * 1.4) * 34);
+      }
+      wctx.lineTo(w, h);
+      wctx.closePath();
+      wctx.fill();
+    });
+  } else {
+    // Cozy lamp-lit room (overthinking_lamp & cartoon_stage)
+    const isCalm = mood === "calm_reveal";
+    wctx.fillStyle = variant === "cartoon_stage" ? "#F3DFC1" : (isCalm ? "#264653" : "#22303F");
+    wctx.fillRect(0, 0, w, h);
+    // Floor planks
+    wctx.fillStyle = variant === "cartoon_stage" ? "#8B5E3C" : "#3E2E24";
+    wctx.fillRect(0, h * 0.72, w, h * 0.28);
+    wctx.strokeStyle = "rgba(0,0,0,0.22)";
+    wctx.lineWidth = 3;
+    for (let y = h * 0.72; y < h; y += 44) {
+      wctx.beginPath();
+      wctx.moveTo(0, y);
+      wctx.lineTo(w, y);
+      wctx.stroke();
+    }
+    // Night window + crescent moon
+    const wx = w * 0.14, wy = h * 0.44;
+    wctx.fillStyle = "#0F172A";
+    wctx.strokeStyle = "#5C4033";
+    wctx.lineWidth = 10;
+    wctx.fillRect(wx, wy, 170, 210);
+    wctx.strokeRect(wx, wy, 170, 210);
+    wctx.fillStyle = "#FBBF24";
+    wctx.beginPath();
+    wctx.arc(wx + 100, wy + 70, 32, 0, Math.PI * 2);
+    wctx.fill();
+    // Hanging lamp + warm cone glow
+    const lx = w * 0.78, ly = h * 0.42 + Math.sin(t * 1.4) * 5;
+    wctx.strokeStyle = "#18181B";
+    wctx.lineWidth = 5;
+    wctx.beginPath();
+    wctx.moveTo(lx, 0);
+    wctx.lineTo(lx, ly);
+    wctx.stroke();
+    const lg = wctx.createRadialGradient(lx, ly + 40, 12, lx, ly + 120, 320);
+    lg.addColorStop(0, "rgba(251,191,36,0.42)");
+    lg.addColorStop(1, "rgba(251,191,36,0)");
+    wctx.fillStyle = lg;
+    wctx.beginPath();
+    wctx.arc(lx, ly + 120, 320, 0, Math.PI * 2);
+    wctx.fill();
+    wctx.fillStyle = "#FBBF24";
+    wctx.beginPath();
+    wctx.moveTo(lx - 42, ly + 28);
+    wctx.lineTo(lx + 42, ly + 28);
+    wctx.lineTo(lx + 20, ly);
+    wctx.lineTo(lx - 20, ly);
+    wctx.closePath();
+    wctx.fill();
+    // Expressive hoodie 2D character silhouette (bobs gently)
+    const cx = w * 0.50, cy = h * 0.67 + Math.sin(t * 2.4) * 7;
+    wctx.fillStyle = "#F97316";
+    wctx.strokeStyle = "#231C18";
+    wctx.lineWidth = 7;
+    wctx.beginPath();
+    wctx.roundRect(cx - 72, cy - 10, 144, 150, 42);
+    wctx.fill();
+    wctx.stroke();
+    // Head
+    wctx.fillStyle = "#F5CBA7";
+    wctx.beginPath();
+    wctx.arc(cx, cy - 68, 60, 0, Math.PI * 2);
+    wctx.fill();
+    wctx.stroke();
+    // Eyes blinking gently
+    const blink = (t % 3.4) > 3.25;
+    wctx.fillStyle = "#231C18";
+    if (blink) {
+      wctx.fillRect(cx - 32, cy - 72, 20, 5);
+      wctx.fillRect(cx + 12, cy - 72, 20, 5);
+    } else {
+      const lookY = idx % 2 === 0 ? cy - 76 : cy - 68;
+      wctx.beginPath();
+      wctx.arc(cx - 22, lookY, 8, 0, Math.PI * 2);
+      wctx.arc(cx + 22, lookY, 8, 0, Math.PI * 2);
+      wctx.fill();
+    }
+    // Mouth expression shifts with mood
+    wctx.strokeStyle = "#231C18";
+    wctx.lineWidth = 6;
+    wctx.beginPath();
+    if (isCalm) {
+      wctx.arc(cx, cy - 52, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+    } else {
+      wctx.moveTo(cx - 18, cy - 42);
+      wctx.quadraticCurveTo(cx, cy - 52, cx + 18, cy - 42);
+    }
+    wctx.stroke();
+  }
+}
+
+window.__loadSceneData = function(data) {
+  DATA = data;
+  wc.width = data.width;
+  wc.height = data.height;
+  document.getElementById("stage").classList.toggle("is-landscape", data.width > data.height);
+  document.getElementById("dotProg").innerHTML = (data.scenes || []).map(() => `<div class="p-dot"></div>`).join("");
+  if (data.style_variant === "water_deep") {
+    const dm = document.getElementById("depthMeter");
+    dm.style.display = "block";
+    dm.classList.remove("hidden");
+  }
+  document.getElementById("wm").textContent = `${(data.style_variant || "STORY").toUpperCase().replace(/_/g, " ")} • REPLACE`;
+  window.__seekTo(0);
+};
+
+window.__seekTo = function(t) {
+  if (!DATA) return;
+  const { scene, idx, localT, p } = RP.findScene(DATA, t);
+  if (!scene) return;
+  const w = DATA.width, h = DATA.height;
+  const isLand = w > h;
+  const dur = Math.max(0.2, scene.duration || 3);
+  const v = DATA.style_variant || "overthinking_lamp";
+  // Stop-motion cadence for felt diorama
+  const animT = v === "felt_diorama" ? Math.floor(t * 12) / 12 : t;
+  drawWorld(v, animT, idx, w, h, scene.mood || "dark_tension");
+
+  document.getElementById("camRig").style.transform = RP.cameraTransform(scene.camera_motion || "subtle_float", p, localT, dur);
+  document.getElementById("dipOverlay").style.opacity = String(RP.dipOpacity(localT, dur));
+
+  const pill = document.getElementById("topPill");
+  pill.textContent = (scene.chapter_label || "STORY").toUpperCase();
+  const accent = v === "water_deep" ? "#38BDF8" : v === "kaagaz_thriller" ? "#DC2626" : v === "felt_diorama" ? "#D97706" : "#F97316";
+  pill.style.background = accent;
+  pill.style.color = v === "water_deep" ? "#0B1F33" : "#FFFFFF";
+
+  document.querySelectorAll("#dotProg .p-dot").forEach((el, i) => {
+    el.style.background = i < idx ? "#FBBF24" : i === idx ? accent : "rgba(255,255,255,0.32)";
+  });
+  if (v === "water_deep") {
+    const depth = Math.round(((idx + p) / Math.max(1, DATA.scenes.length)) * 11000);
+    document.getElementById("depthMeter").textContent = `${depth.toLocaleString("en-IN")}m`;
+  }
+
+  const eCard = RP.easeOutBack(RP.clamp(localT / 0.48), 1.35);
+  const cls = v === "felt_diorama" ? "thought-card is-felt" : v === "kaagaz_thriller" ? "thought-card is-thriller" : "thought-card";
+  const fontDisp = v === "felt_diorama" ? "Kalam" : v === "water_deep" ? "Oswald" : v === "kaagaz_thriller" ? "Anton" : "Poppins";
+
+  const propEl = scene.prop_image_url
+    ? `<div class="prop-img-frame" style="width:${isLand ? 380 : 340}px;height:${isLand ? 300 : 260}px;margin-top:22px"><img src="${RP.esc(scene.prop_image_url)}"/></div>`
+    : "";
+
+  document.getElementById("contentStage").innerHTML = `
+    <div class="${cls}" style="transform:translateY(${((1 - eCard) * 50).toFixed(1)}px) rotate(${(idx % 2 === 0 ? -1.4 : 1.4).toFixed(1)}deg);max-width:${isLand ? "56%" : "860px"}">
+      <div style="font-family:'GeistMono',monospace;font-size:18px;font-weight:900;color:${accent};letter-spacing:0.1em;margin-bottom:10px">
+        ${RP.esc(scene.source_badge || `CHAPTER 0${idx + 1}`)}
+      </div>
+      <div style="font-family:'${fontDisp}',sans-serif;font-weight:800;font-size:${isLand ? 62 : 70}px;line-height:1.08">
+        ${RP.esc(scene.headline_top || DATA.title)}
+      </div>
+      <div style="border-left:8px solid ${v === "overthinking_lamp" ? "#2DD4BF" : accent};padding-left:20px;margin-top:18px;font-family:'Poppins',sans-serif;font-size:${isLand ? 28 : 34}px;font-weight:600;line-height:1.3">
+        ${RP.esc(scene.headline_bottom || scene.narration.slice(0, 84))}
+      </div>
+    </div>
+    ${propEl}
+  `;
+
+  const cap = document.getElementById("captionBox");
+  if (DATA.render_html_captions === false) {
+    cap.style.display = "none";
+    return;
+  }
+  cap.style.display = "";
+  const win = RP.captionWindow(scene, localT, isLand ? 7 : 5);
+  cap.style.fontSize = isLand ? "30px" : "38px";
+  cap.innerHTML = win.words.map((wt) => {
+    const col = wt.active ? (v === "water_deep" ? "#0284C7" : accent) : wt.spoken ? "#231C18" : "rgba(35,28,24,0.38)";
+    return `<span class="caption-word" style="color:${col}">${RP.esc(wt.word)}</span>`;
+  }).join("");
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./base.css" />
+<style>
+  #stage { background: #F5F5F0; color: #111113; }
+  .dot-bg {
+    position: absolute;
+    inset: 0;
+    background-color: #F5F5F0;
+    background-image: radial-gradient(rgba(17, 17, 19, 0.22) 2.5px, transparent 2.5px);
+    background-size: 48px 48px;
+  }
+  .top-slab {
+    position: absolute;
+    top: 42px;
+    left: 44px;
+    right: 44px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    z-index: 30;
+  }
+  .scene-slab {
+    background: #111113;
+    color: #FFFFFF;
+    font-family: "Anton", sans-serif;
+    font-size: 32px;
+    letter-spacing: 0.05em;
+    padding: 8px 22px;
+    border: 4px solid #111113;
+    box-shadow: 6px 6px 0 #2563EB;
+  }
+  .chapter-sticker {
+    background: #FACC15;
+    color: #111113;
+    font-family: "GeistMono", monospace;
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 20px;
+    border: 4px solid #111113;
+    box-shadow: 6px 6px 0 #111113;
+    transform: rotate(2deg);
+  }
+  .seg9-bar {
+    position: absolute;
+    top: 120px;
+    left: 44px;
+    right: 44px;
+    display: flex;
+    gap: 9px;
+    z-index: 30;
+  }
+  .seg9 {
+    flex: 1;
+    height: 14px;
+    background: #FFFFFF;
+    border: 3px solid #111113;
+    overflow: hidden;
+  }
+  .seg9 > i { display: block; height: 100%; width: 0%; background: #2563EB; }
+  .content-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 175px 48px 240px;
+    z-index: 20;
+  }
+  .is-landscape .content-stage { padding: 155px 76px 128px; }
+  .win-card {
+    width: 100%;
+    max-width: 960px;
+    background: #FFFFFF;
+    color: #111113;
+    border: 7px solid #111113;
+    border-radius: 14px;
+    box-shadow: 14px 14px 0 #111113;
+    overflow: hidden;
+    position: relative;
+  }
+  .win-card.is-terminal {
+    background: #111113;
+    color: #ECFDF5;
+    box-shadow: 14px 14px 0 #FACC15;
+  }
+  .win-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    background: #111113;
+    color: #FFFFFF;
+    border-bottom: 5px solid #111113;
+    font-family: "GeistMono", monospace;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .win-card.is-terminal .win-chrome {
+    background: #27272A;
+    border-bottom-color: #3F3F46;
+  }
+  .dots { display: flex; gap: 10px; }
+  .dot-c { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #111113; }
+  .win-body {
+    padding: 36px 40px 42px;
+  }
+  .point-rule {
+    border-left: 10px solid #2563EB;
+    padding-left: 24px;
+    margin-top: 20px;
+  }
+  .big-head {
+    font-family: "Anton", sans-serif;
+    text-transform: uppercase;
+    line-height: 0.98;
+    letter-spacing: 0.015em;
+  }
+  .term-code {
+    font-family: "GeistMono", monospace;
+    font-size: 27px;
+    line-height: 1.5;
+    background: #09090B;
+    border: 3px solid #3F3F46;
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin-top: 22px;
+    color: #4ADE80;
+  }
+  .cursor {
+    display: inline-block;
+    width: 15px;
+    height: 28px;
+    background: #FACC15;
+    vertical-align: -4px;
+    margin-left: 4px;
+  }
+  .amber-stamp {
+    position: absolute;
+    right: 34px;
+    bottom: 26px;
+    background: #FACC15;
+    color: #111113;
+    border: 5px solid #111113;
+    box-shadow: 7px 7px 0 #111113;
+    padding: 10px 22px;
+    font-family: "Anton", sans-serif;
+    font-size: 36px;
+    letter-spacing: 0.06em;
+    transform: rotate(-6deg);
+  }
+  .out-strip {
+    bottom: 108px;
+    background: #111113;
+    color: #FFFFFF;
+    border: 4px solid #FACC15;
+    box-shadow: 8px 8px 0 rgba(17, 17, 19, 0.35);
+    padding: 13px 26px;
+    font-family: "GeistMono", monospace;
+  }
+  .is-landscape .out-strip { bottom: 32px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="dot-bg" id="dotBg"></div>
+  <div class="camera-rig" id="camRig">
+    <div class="top-slab">
+      <div class="scene-slab" id="sceneSlab">SCENE 01/09</div>
+      <div class="chapter-sticker" id="chapterSticker">THE HOOK</div>
+    </div>
+    <div class="seg9-bar" id="seg9Bar"></div>
+    <div class="content-stage" id="contentStage"></div>
+  </div>
+  <div class="caption-pill out-strip" id="captionBox"></div>
+  <div class="brand-wm" id="wm" style="color:#111113">REPLACE // DEV REEL</div>
+  <div class="vignette"></div>
+  <div class="dip-overlay" id="dipOverlay"></div>
+</div>
+<script src="./runtime.js"></script>
+<script>
+let DATA = null;
+const VARIANT_THEME = {
+  unable_dev: { bg: "#F5F5F0", dot: "rgba(17,17,19,0.22)", primary: "#2563EB", badge: "#FACC15", headFont: "Anton", label: "DEV TOOL" },
+  crimson_editorial: { bg: "#FAF7F2", dot: "rgba(24,24,27,0.09)", primary: "#DC2626", badge: "#D97706", headFont: "InstrumentSerif", label: "EDITORIAL" },
+  cream_gold: { bg: "#FAF7F2", dot: "rgba(180,83,9,0.12)", primary: "#B45309", badge: "#D97706", headFont: "InstrumentSerif", label: "EXPLAINER" },
+  kinetic_paper: { bg: "#F6F0E4", dot: "rgba(24,24,27,0.14)", primary: "#D97706", badge: "#FEF3C7", headFont: "BebasNeue", label: "OFFICE 2.5D" },
+  whiteboard: { bg: "#FDFCF8", dot: "rgba(15,118,110,0.24)", primary: "#0F766E", badge: "#D97706", headFont: "Kalam", label: "WHITEBOARD" },
+  yt_hybrid: { bg: "#FAF7F2", dot: "rgba(220,38,38,0.12)", primary: "#DC2626", badge: "#FACC15", headFont: "Anton", label: "CREATOR LAB" },
+};
+
+window.__loadSceneData = function(data) {
+  DATA = data;
+  const isLand = data.width > data.height;
+  document.getElementById("stage").classList.toggle("is-landscape", isLand);
+  const th = VARIANT_THEME[data.style_variant] || VARIANT_THEME.unable_dev;
+  const dotBg = document.getElementById("dotBg");
+  dotBg.style.backgroundColor = th.bg;
+  dotBg.style.backgroundImage = `radial-gradient(${th.dot} 2.5px, transparent 2.5px)`;
+  document.getElementById("sceneSlab").style.boxShadow = `6px 6px 0 ${th.primary}`;
+  document.getElementById("chapterSticker").style.background = th.badge;
+  document.getElementById("wm").textContent = `REPLACE // ${th.label}`;
+  document.getElementById("seg9Bar").innerHTML = (data.scenes || []).map(() => `<div class="seg9"><i></i></div>`).join("");
+  window.__seekTo(0);
+};
+
+window.__seekTo = function(t) {
+  if (!DATA) return;
+  const { scene, idx, localT, p } = RP.findScene(DATA, t);
+  if (!scene) return;
+  const th = VARIANT_THEME[DATA.style_variant] || VARIANT_THEME.unable_dev;
+  const isLand = DATA.width > DATA.height;
+  const dur = Math.max(0.2, scene.duration || 3);
+  const total = DATA.scenes.length;
+
+  const isTerminal = scene.scene_type === "terminal_flip" || scene.mood === "dark_tension";
+  const dotBg = document.getElementById("dotBg");
+  if (DATA.style_variant === "unable_dev" && isTerminal) {
+    dotBg.style.backgroundColor = "#111113";
+    dotBg.style.backgroundImage = `radial-gradient(rgba(250,204,21,0.18) 2.5px, transparent 2.5px)`;
+    document.getElementById("wm").style.color = "#FAF7F2";
+  } else {
+    dotBg.style.backgroundColor = th.bg;
+    dotBg.style.backgroundImage = `radial-gradient(${th.dot} 2.5px, transparent 2.5px)`;
+    document.getElementById("wm").style.color = "#111113";
+  }
+
+  document.getElementById("camRig").style.transform = RP.cameraTransform(scene.camera_motion || (scene.scene_type === "stamp_slam" ? "shake_hit" : "push_in"), p, localT, dur);
+  document.getElementById("dipOverlay").style.opacity = String(RP.dipOpacity(localT, dur));
+
+  document.getElementById("sceneSlab").textContent = `SCENE ${String(idx + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
+  document.getElementById("chapterSticker").textContent = (scene.chapter_label || th.label).toUpperCase();
+  document.querySelectorAll("#seg9Bar .seg9 > i").forEach((el, i) => {
+    el.style.width = i < idx ? "100%" : i === idx ? `${(p * 100).toFixed(1)}%` : "0%";
+    el.style.background = i < idx ? th.badge : th.primary;
+  });
+
+  const eCard = RP.easeOutBack(RP.clamp(localT / 0.42), 1.35);
+  const stampScale = RP.lerp(2.4, 1.0, RP.clamp((localT - 0.22) / 0.22));
+  const titleFont = th.headFont;
+  const cmdLine = `$ replace run --skill=${DATA.skill_id} --scene=${idx + 1}\n> ${scene.source_badge || "STATUS: VERIFIED"}\n> ${scene.headline_bottom || "SHIP LOCAL"}`;
+  const typedCount = Math.ceil(RP.clamp((localT - 0.08) / 1.1) * cmdLine.length);
+  const typedCode = cmdLine.slice(0, typedCount);
+
+  const innerContent = isTerminal
+    ? `<div class="big-head" style="font-family:'${titleFont}',sans-serif;font-size:${isLand ? 68 : 80}px;color:#FACC15">${RP.esc(scene.headline_top || DATA.title)}</div>
+       <div class="term-code">${RP.esc(typedCode).replace(/\n/g, "<br/>")}<span class="cursor" style="opacity:${Math.floor(localT * 4) % 2 === 0 ? 1 : 0}"></span></div>`
+    : `<div style="font-family:'GeistMono',monospace;font-size:19px;font-weight:900;color:${th.primary};letter-spacing:0.1em">// THE POINT</div>
+       <div class="big-head" style="font-family:'${titleFont}',sans-serif;font-size:${isLand ? 74 : 88}px;margin-top:10px;color:#111113">${RP.esc(scene.headline_top || DATA.title)}</div>
+       <div class="point-rule" style="border-left-color:${th.primary}">
+         <div style="font-family:'Inter',sans-serif;font-size:${isLand ? 32 : 38}px;font-weight:800;line-height:1.28;color:#18181B">${RP.esc(scene.headline_bottom || scene.narration.slice(0, 82))}</div>
+       </div>
+       ${scene.prop_image_url ? `<div class="prop-img-frame" style="width:${isLand ? 280 : 380}px;height:${isLand ? 180 : 250}px;margin-top:24px;border-width:5px"><img src="${RP.esc(scene.prop_image_url)}"/></div>` : ""}`;
+
+  const stampHtml = (scene.scene_type === "stamp_slam" || scene.counter_value)
+    ? `<div class="amber-stamp" style="background:${th.badge};transform:rotate(-6deg) scale(${stampScale.toFixed(3)});opacity:${localT > 0.2 ? 1 : 0}">${RP.esc(scene.counter_value || "VERIFIED")}</div>`
+    : "";
+
+  document.getElementById("contentStage").innerHTML = `
+    <div class="win-card ${isTerminal ? "is-terminal" : ""}" style="transform:translateY(${((1 - eCard) * 58).toFixed(1)}px) scale(${RP.lerp(0.93, 1, eCard).toFixed(3)})">
+      <div class="win-chrome">
+        <div class="dots">
+          <span class="dot-c" style="background:#DC2626"></span>
+          <span class="dot-c" style="background:#FACC15"></span>
+          <span class="dot-c" style="background:#16A34A"></span>
+        </div>
+        <span>${isTerminal ? "terminal://replace-engine" : `studio://${DATA.skill_id}.scene`}</span>
+        <span>${RP.esc(scene.source_badge || `BEAT 0${idx + 1}`)}</span>
+      </div>
+      <div class="win-body">${innerContent}</div>
+      ${stampHtml}
+    </div>
+  `;
+
+  const cap = document.getElementById("captionBox");
+  if (DATA.render_html_captions === false) {
+    cap.style.display = "none";
+    return;
+  }
+  cap.style.display = "";
+  const win = RP.captionWindow(scene, localT, isLand ? 7 : 5);
+  cap.style.fontSize = isLand ? "30px" : "38px";
+  cap.style.borderColor = th.badge;
+  cap.innerHTML = `<span style="color:${th.badge};font-weight:900;margin-right:10px">OUTPUT //</span>` + win.words.map((wt) => {
+    const col = wt.active ? th.badge : wt.spoken ? "#FFFFFF" : "rgba(255,255,255,0.44)";
+    return `<span class="caption-word" style="color:${col}">${RP.esc(wt.word)}</span>`;
+  }).join("");
+};
+</script>
+</body>
+</html>
